@@ -1,0 +1,2943 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Kur'an-ı Kerim Zindan Macerası (Sesli Sürüm) | 8. Sınıf 16-Bit Retro Oyun</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600;700&family=Press+Start+2P&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-dark: #0b0d17;
+      --panel-bg: rgba(14, 18, 32, 0.93);
+      --panel-border: #d4a853;
+      --accent-gold: #ffd166;
+      --accent-green: #4ade80;
+      --accent-red: #f87171;
+      --text-light: #f8fafc;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--bg-dark);
+      color: var(--text-light);
+      font-family: 'Pixelify Sans', sans-serif;
+    }
+
+    #game-wrapper {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: #090b14;
+    }
+
+    @keyframes screenShake {
+      0%, 100% { transform: translate(0, 0); }
+      15% { transform: translate(-8px, -4px); }
+      30% { transform: translate(8px, 4px); }
+      45% { transform: translate(-6px, 3px); }
+      60% { transform: translate(6px, -3px); }
+      75% { transform: translate(-3px, 2px); }
+    }
+    .shake {
+      animation: screenShake 0.45s ease-in-out;
+    }
+
+    #game-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      z-index: 1;
+    }
+
+    /* Üst HUD Barı */
+    #hud {
+      position: relative;
+      z-index: 10;
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 14px;
+      background: linear-gradient(180deg, rgba(8, 10, 20, 0.92) 0%, rgba(8, 10, 20, 0.55) 100%);
+      border-bottom: 3px solid rgba(212, 168, 83, 0.45);
+      flex-wrap: wrap;
+    }
+
+    .hud-left, .hud-center, .hud-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    #hearts-container {
+      display: flex;
+      gap: 5px;
+      align-items: center;
+      background: rgba(0, 0, 0, 0.5);
+      padding: 5px 8px;
+      border: 2px solid #475569;
+      border-radius: 8px;
+    }
+
+    .pixel-heart {
+      width: 22px;
+      height: 20px;
+      transition: transform 0.25s, opacity 0.25s;
+    }
+    .pixel-heart.lost {
+      opacity: 0.22;
+      filter: grayscale(1);
+      transform: scale(0.85);
+    }
+
+    #level-badge {
+      background: rgba(15, 20, 38, 0.88);
+      border: 2px solid var(--panel-border);
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--accent-gold);
+      white-space: nowrap;
+      text-shadow: 1px 1px 0 #000;
+    }
+
+    .timer-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-width: 150px;
+    }
+
+    #timer-text {
+      font-family: 'Press Start 2P', monospace;
+      font-size: 0.82rem;
+      color: #fff;
+      margin-bottom: 4px;
+      text-shadow: 2px 2px 0 #000;
+    }
+
+    .timer-bar-bg {
+      width: 150px;
+      height: 12px;
+      background: #1e293b;
+      border: 2px solid #64748b;
+      border-radius: 6px;
+      overflow: hidden;
+    }
+
+    #timer-bar-fill {
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, #22c55e, #86efac);
+      transition: width 0.2s linear, background-color 0.2s;
+    }
+
+    @keyframes pulseUrgent {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.12); }
+    }
+    .timer-urgent #timer-text {
+      color: #f87171;
+      animation: pulseUrgent 0.45s infinite;
+    }
+    .timer-urgent #timer-bar-fill {
+      background: linear-gradient(90deg, #dc2626, #f87171);
+    }
+
+    .retro-btn {
+      font-family: 'Pixelify Sans', sans-serif;
+      font-weight: 700;
+      font-size: 0.95rem;
+      color: #fff;
+      background: linear-gradient(180deg, #3b4b75 0%, #243052 100%);
+      border: 3px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 7px 12px;
+      cursor: pointer;
+      box-shadow: 0 4px 0 #0f172a;
+      transition: transform 0.1s, box-shadow 0.1s, filter 0.15s;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .retro-btn:hover { filter: brightness(1.15); }
+    .retro-btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 #0f172a;
+    }
+
+    .btn-hint {
+      background: linear-gradient(180deg, #d97706 0%, #92400e 100%);
+      border-color: #fde68a;
+    }
+
+    .btn-prev {
+      background: linear-gradient(180deg, #475569 0%, #334155 100%);
+      border-color: #cbd5e1;
+    }
+    .btn-prev:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+      filter: none;
+      transform: none;
+    }
+
+    .btn-pause {
+      background: linear-gradient(180deg, #0284c7 0%, #0369a1 100%);
+      border-color: #bae6fd;
+    }
+
+    /* Giriş Ekranında Sağ Üst Ses Kontrol Rozeti */
+    #intro-sound-bar {
+      position: fixed;
+      top: 12px;
+      right: 12px;
+      z-index: 26;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Sade, Abartısız Retro Başlat Butonu (Ekranın Tam Ortası) */
+    #start-btn-container {
+      display: none;
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 15;
+      text-align: center;
+    }
+
+    .btn-start-clean {
+      font-family: 'Press Start 2P', monospace;
+      font-size: clamp(0.9rem, 2.2vw, 1.15rem);
+      letter-spacing: 1.5px;
+      padding: 15px 34px;
+      color: #fffbeb;
+      text-shadow: 2px 2px 0 #78350f;
+      background: linear-gradient(180deg, #f59e0b 0%, #b45309 100%);
+      border: 3px solid #fde68a;
+      border-radius: 12px;
+      cursor: pointer;
+      box-shadow: 0 5px 0 #451a03, 0 8px 20px rgba(0, 0, 0, 0.45);
+      transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .btn-start-clean:hover {
+      filter: brightness(1.1);
+      transform: translateY(-2px);
+    }
+    .btn-start-clean:active {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 #451a03;
+    }
+
+    /* Seviye Atlama Bandı */
+    #level-banner {
+      position: fixed;
+      top: 46%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0.82);
+      z-index: 25;
+      background: linear-gradient(90deg, rgba(10,14,28,0.92), rgba(26,34,58,0.97), rgba(10,14,28,0.92));
+      border-top: 4px solid var(--accent-gold);
+      border-bottom: 4px solid var(--accent-gold);
+      padding: 20px 32px;
+      text-align: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.35s ease;
+      width: 100%;
+    }
+    #level-banner.show {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1);
+    }
+    #level-banner h2 {
+      font-family: 'Press Start 2P', monospace;
+      font-size: clamp(0.95rem, 2.8vw, 1.65rem);
+      color: var(--accent-gold);
+      margin: 0 0 8px 0;
+      text-shadow: 3px 3px 0 #000;
+    }
+    #level-banner p {
+      margin: 0;
+      font-size: 1.15rem;
+      color: #e2e8f0;
+    }
+
+    /* Retro Piksel Düşünce Balonu (Karakterin Başının Üstünde) */
+    #thought-bubble {
+      position: fixed;
+      z-index: 22;
+      display: none;
+      max-width: min(390px, 88vw);
+      min-width: 240px;
+      background: #fffdf5;
+      color: #1e293b;
+      border: 4px solid #1e1b4b;
+      border-radius: 20px;
+      padding: 13px 16px 10px 16px;
+      box-shadow: 0 7px 0 rgba(15, 23, 42, 0.48), inset 0 0 0 3px #fef3c7;
+      cursor: pointer;
+      transform: translate(-50%, -100%);
+    }
+
+    #thought-bubble::before,
+    #thought-bubble::after {
+      content: "";
+      position: absolute;
+      background: #fffdf5;
+      border: 3px solid #1e1b4b;
+      border-radius: 50%;
+      left: var(--tail-x, 50%);
+      transform: translateX(-50%);
+      pointer-events: none;
+    }
+
+    #thought-bubble::before {
+      width: 16px;
+      height: 16px;
+      bottom: -15px;
+      box-shadow: 0 2px 0 rgba(15, 23, 42, 0.35);
+    }
+
+    #thought-bubble::after {
+      width: 10px;
+      height: 10px;
+      bottom: -27px;
+      left: calc(var(--tail-x, 50%) - 6px);
+      box-shadow: 0 2px 0 rgba(15, 23, 42, 0.35);
+    }
+
+    #dialogue-text {
+      font-size: clamp(0.95rem, 2vw, 1.1rem);
+      font-weight: 600;
+      line-height: 1.4;
+      color: #0f172a;
+      margin: 0;
+      min-height: 28px;
+    }
+
+    .bubble-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-top: 9px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #b45309;
+    }
+
+    .btn-replay-voice {
+      font-family: 'Pixelify Sans', sans-serif;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #0f172a;
+      background: #fef3c7;
+      border: 2px solid #d97706;
+      border-radius: 8px;
+      padding: 3px 8px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: background 0.15s ease, transform 0.1s ease;
+    }
+    .btn-replay-voice:hover {
+      background: #fde68a;
+    }
+    .btn-replay-voice:active {
+      transform: translateY(1px);
+    }
+    .btn-replay-voice.speaking {
+      background: #dbeafe;
+      border-color: #2563eb;
+      color: #1e3a8a;
+    }
+
+    .bubble-next-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    @keyframes bounceArrow {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(3px); }
+    }
+
+    .bubble-arrow {
+      display: inline-block;
+      animation: bounceArrow 0.7s infinite ease-in-out;
+    }
+
+    /* Alt Panel: Soru Kutusu */
+    #bottom-ui {
+      position: fixed;
+      bottom: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 12;
+      width: calc(100% - 24px);
+      max-width: 960px;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    #question-panel {
+      display: none;
+      background: var(--panel-bg);
+      border: 4px solid #94a3b8;
+      border-radius: 14px;
+      padding: 12px 16px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.75);
+      backdrop-filter: blur(4px);
+    }
+
+    #question-text {
+      font-size: clamp(0.95rem, 2vw, 1.14rem);
+      font-weight: 600;
+      line-height: 1.38;
+      margin: 0 0 10px 0;
+      color: #fff;
+    }
+
+    .options-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    .option-btn {
+      font-family: 'Pixelify Sans', sans-serif;
+      font-size: clamp(0.88rem, 1.8vw, 1.02rem);
+      text-align: left;
+      padding: 10px 12px;
+      background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+      color: #f1f5f9;
+      border: 3px solid #475569;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      line-height: 1.3;
+    }
+
+    .option-btn:hover:not(:disabled) {
+      border-color: var(--accent-gold);
+      background: linear-gradient(180deg, #334155 0%, #1e293b 100%);
+      transform: translateY(-2px);
+    }
+
+    .option-btn.correct {
+      background: linear-gradient(180deg, #15803d 0%, #14532d 100%);
+      border-color: #86efac;
+      color: #fff;
+    }
+
+    .option-btn.wrong {
+      background: linear-gradient(180deg, #b91c1c 0%, #7f1d1d 100%);
+      border-color: #fca5a5;
+      color: #fff;
+    }
+
+    .option-letter {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 24px;
+      height: 24px;
+      background: rgba(255, 255, 255, 0.12);
+      border: 2px solid rgba(255, 255, 255, 0.28);
+      border-radius: 6px;
+      font-weight: 700;
+      color: var(--accent-gold);
+      flex-shrink: 0;
+    }
+
+    /* İpucu ve Duraklatma Modalları */
+    #hint-modal,
+    #pause-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      background: rgba(0, 0, 0, 0.75);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .pause-card {
+      background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+      color: #f8fafc;
+      border: 4px solid var(--panel-border);
+      border-radius: 16px;
+      max-width: 420px;
+      width: 100%;
+      padding: 24px 26px;
+      box-shadow: 0 15px 40px rgba(0, 0, 0, 0.85);
+      text-align: center;
+    }
+
+    .pause-card h3 {
+      font-family: 'Press Start 2P', monospace;
+      font-size: 1rem;
+      color: var(--accent-gold);
+      margin: 0 0 12px 0;
+      text-shadow: 2px 2px 0 #000;
+    }
+
+    .pause-card p {
+      font-size: 1.05rem;
+      color: #cbd5e1;
+      margin: 0 0 20px 0;
+      line-height: 1.45;
+    }
+
+    .pause-actions {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .parchment-card {
+      background: linear-gradient(180deg, #fef3c7 0%, #fde68a 100%);
+      color: #451a03;
+      border: 5px solid #92400e;
+      border-radius: 16px;
+      max-width: 560px;
+      width: 100%;
+      padding: 20px 24px;
+      box-shadow: 0 15px 40px rgba(0, 0, 0, 0.8);
+      text-align: center;
+    }
+
+    .parchment-card h3 {
+      font-family: 'Press Start 2P', monospace;
+      font-size: 0.92rem;
+      color: #78350f;
+      margin: 0 0 14px 0;
+    }
+
+    #hint-text {
+      font-size: 1.12rem;
+      line-height: 1.5;
+      font-weight: 600;
+      margin: 0 0 18px 0;
+      background: rgba(255, 255, 255, 0.6);
+      padding: 14px;
+      border-radius: 10px;
+      border: 2px dashed #b45309;
+    }
+
+    /* Bitiş Başlık Katmanı */
+    #end-title-overlay {
+      position: fixed;
+      top: 7%;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 15;
+      text-align: center;
+      display: none;
+      width: 92%;
+      pointer-events: none;
+    }
+
+    #end-title-text {
+      font-family: 'Press Start 2P', monospace;
+      font-size: clamp(1.5rem, 5vw, 3.2rem);
+      margin: 0 0 10px 0;
+      text-shadow: 4px 4px 0 #000;
+    }
+
+    @keyframes glowPulse {
+      0%, 100% { filter: drop-shadow(0 0 8px rgba(253, 224, 71, 0.55)); }
+      50% { filter: drop-shadow(0 0 18px rgba(253, 224, 71, 0.95)); }
+    }
+
+    .title-lose { color: #f87171; }
+    .title-win { color: #fde047; animation: glowPulse 1.6s infinite; }
+
+    #end-subtitle {
+      font-size: 1.15rem;
+      color: #fff;
+      text-shadow: 2px 2px 0 #000;
+      margin: 0;
+    }
+
+    @media (max-width: 720px) {
+      .options-grid { grid-template-columns: 1fr; }
+      #hud { padding: 8px 10px; gap: 6px; }
+      .timer-bar-bg { width: 108px; }
+      .timer-box { min-width: 108px; }
+      .retro-btn { font-size: 0.82rem; padding: 6px 9px; }
+      .btn-start-clean { padding: 13px 24px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-wrapper">
+    <!-- 16-Bit Piksel Sanat Sahnesi -->
+    <canvas id="game-canvas"></canvas>
+
+    <!-- Giriş/Bitiş Ekranı Ses Aç/Kapat Kontrolü -->
+    <div id="intro-sound-bar">
+      <button class="retro-btn" id="btn-sound-intro" title="Sesi Aç/Kapat">🔊 Sesli Sürüm</button>
+    </div>
+
+    <!-- Üst HUD -->
+    <header id="hud">
+      <div class="hud-left">
+        <div id="hearts-container" title="Kalan Can Hakkı"></div>
+        <div id="level-badge">Seviye 1 • Oda 1/5</div>
+      </div>
+
+      <div class="hud-center">
+        <div class="timer-box" id="timer-box">
+          <div id="timer-text">15 sn</div>
+          <div class="timer-bar-bg">
+            <div id="timer-bar-fill"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-right">
+        <button class="retro-btn btn-prev" id="btn-prev" title="Önceki Soruya Dön">⬅ Önceki</button>
+        <button class="retro-btn btn-pause" id="btn-pause" title="Oyunu Durdur">⏸ Durdur</button>
+        <button class="retro-btn btn-hint" id="btn-hint" title="İpucu">💡 İpucu</button>
+        <button class="retro-btn" id="btn-sound" title="Sesi Aç/Kapat">🔊 Ses</button>
+      </div>
+    </header>
+
+    <!-- Kazanma / Kaybetme Büyük Retro Başlık -->
+    <div id="end-title-overlay">
+      <h1 id="end-title-text">BAŞARDIM!</h1>
+      <p id="end-subtitle"></p>
+      <button class="retro-btn" id="btn-restart-lose" style="display:none; pointer-events:auto; margin-top:18px; background:linear-gradient(180deg,#ef4444,#991b1b); border-color:#fecaca;">🔄 Tekrar Oyna</button>
+    </div>
+
+    <!-- Karakterin Başından Çıkan Retro Piksel Düşünce Balonu -->
+    <div id="thought-bubble" role="button" tabindex="0">
+      <p id="dialogue-text"></p>
+      <div class="bubble-footer">
+        <button type="button" class="btn-replay-voice" id="btn-replay-voice" title="Bu mesajı tekrar dinle">
+          🔊 Dinle
+        </button>
+        <span class="bubble-next-wrap">
+          <span id="bubble-btn-label">Devam etmek için tıkla</span>
+          <span class="bubble-arrow">▼</span>
+        </span>
+      </div>
+    </div>
+
+    <!-- Seviye Atlama Geçiş Bandı -->
+    <div id="level-banner">
+      <h2 id="banner-title">SEVİYE ATLADIN!</h2>
+      <p id="banner-desc">Yeni Sahneye Geçiliyor...</p>
+    </div>
+
+    <!-- Ekranın Ortasında Başlat Butonu -->
+    <div id="start-btn-container">
+      <button class="btn-start-clean" id="btn-start-game">▶ BAŞLAT</button>
+    </div>
+
+    <!-- Alt Panel: Soru Kutusu -->
+    <section id="bottom-ui">
+      <div id="question-panel">
+        <p id="question-text"></p>
+        <div class="options-grid" id="options-grid"></div>
+      </div>
+    </section>
+
+    <!-- İpucu Penceresi -->
+    <div id="hint-modal">
+      <div class="parchment-card">
+        <h3 id="hint-modal-title">📜 HADİS-İ ŞERİF İPUCU</h3>
+        <p id="hint-text"></p>
+        <button class="retro-btn" id="btn-close-hint" style="background: linear-gradient(180deg, #b45309, #78350f); border-color:#fef3c7;">Anladım, Soruya Dön</button>
+      </div>
+    </div>
+
+    <!-- Duraklatma (Pause) Penceresi -->
+    <div id="pause-modal">
+      <div class="pause-card">
+        <h3>⏸ OYUN DURDURULDU</h3>
+        <p>Süre, müzik ve diyalog sesi duraklatıldı. Hazır olduğunda kaldığın yerden devam edebilirsin.</p>
+        <div class="pause-actions">
+          <button class="retro-btn" id="btn-resume-game" style="background: linear-gradient(180deg, #16a34a, #15803d); border-color:#bbf7d0;">▶ Devam Et</button>
+          <button class="retro-btn" id="btn-restart-pause" style="background: linear-gradient(180deg, #dc2626, #991b1b); border-color:#fecaca;">🔄 Baştan Başla</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /*************************************************************************
+     * 1. MESAJ KİMLİKLİ (ID'Lİ) DİYALOG KAYIT BANKASI
+     * Her mesaj benzersiz bir kimlikle (id) kayıtlıdır; oyun içinde asla karışmaz.
+     *************************************************************************/
+    const DIALOGUES = {
+      welcome: [
+        { id: "welcome_1", mood: "normal", text: "Selamün aleyküm Müslüman, hoş geldin." },
+        { id: "welcome_2", mood: "normal", text: "Ben Yavuz Selim. Bugün benim engelleri aşmam için senin soruları çözmen gerekiyor." },
+        { id: "welcome_3", mood: "normal", text: "Hazırsan başlayalım." }
+      ],
+      correct: [
+        { id: "correct_1",  mood: "happy", text: "Maşallah Müslüman, çok iyi gidiyorsun. Haydi devam edelim." },
+        { id: "correct_2",  mood: "happy", text: "Tebrik ediyorum Müslüman. Allah sabredenlerle beraberdir. (Bakara, 153) Haydi devam edelim." },
+        { id: "correct_3",  mood: "happy", text: "Allah'ın yardımıyla bu zorlu aşamayı da geride bıraktın. Tebrikler Müslüman." },
+        { id: "correct_4",  mood: "happy", text: "Maşallah Müslüman! Zorlukla beraber elbette bir kolaylık vardır. (İnşirah, 5) Haydi sıradaki bölüme!" },
+        { id: "correct_5",  mood: "happy", text: "Tebrikler Müslüman! İnsan için ancak çalıştığının karşılığı vardır. (Necm, 39) Emeğinin ödülünü aldın, devam edelim." },
+        { id: "correct_6",  mood: "happy", text: "Allah'ın izniyle bu engeli de aştın Müslüman! Şüphesiz Allah, işini en güzel şekilde yapanları sever. (Bakara, 195) Yola devam!" },
+        { id: "correct_7",  mood: "happy", text: "Çok iyi gidiyorsun Müslüman! Amellerin Allah'a en sevimli olanı, devamlı olanıdır. (Hadis-i Şerif) Azminle kazandın, haydi devam!" },
+        { id: "correct_8",  mood: "happy", text: "Tebrikler Müslüman! Sakin ve dikkatli hareket etmek Allah'tandır. (Hadis-i Şerif) Panik yapmadan zafere ulaştın, sonraki bölüme geçelim!" },
+        { id: "correct_9",  mood: "happy", text: "Elhamdülillah Müslüman! Azmettin, tevekkül ettin ve kazandın. Durmak yok, yola devam!" },
+        { id: "correct_10", mood: "happy", text: "Tebrikler Müslüman! En uzun yolculuklar bile tek bir adımla başlar. Bu bölümü başarıyla geçtin, haydi devam edelim!" },
+        { id: "correct_11", mood: "happy", text: "Maşallah Müslüman! Zirveye giden yol sabır taşlarıyla döşelidir. Sen de adım adım zirveye çıkıyorsun, yola devam!" },
+        { id: "correct_12", mood: "happy", text: "Maşallah Müslüman! Sabrın sonu selamettir dediler, sen de sabrettin ve zafere ulaştın. Haydi devam edelim!" },
+        { id: "correct_13", mood: "happy", text: "Çok güzel bir galibiyet Müslüman! Kim Allah için alçakgönüllü olursa, Allah onu yükseltir. (Hadis-i Şerif) Tevazunu koru, sıradaki bölümde daha iyisini yap!" },
+        { id: "correct_14", mood: "happy", text: "Maşallah Müslüman! Akıllı kimse, nefsine hâkim olan ve geleceği için çalışandır. (Tirmizî) İleriyi düşünerek oynadın ve kazandın, yola devam!" },
+        { id: "correct_15", mood: "happy", text: "Tebrik ediyorum Müslüman! Güneş her gün yeniden doğar; sen de her bölümde daha güçlü parlıyorsun. Haydi devam edelim!" },
+        { id: "correct_16", mood: "happy", text: "Maşallah Müslüman! Bilmemek ayıp değil, öğrenmemek ayıp. İpuçlarını harika kullandın ve kazandın, haydi devam edelim!" },
+        { id: "correct_17", mood: "happy", text: "Tebrik ediyorum Müslüman! Her gecenin bir sabahı, her zorluğun bir sonu vardır. Bu zorlu bölümü de geçtin, haydi devam edelim!" },
+        { id: "correct_18", mood: "happy", text: "Harika gidiyorsun Müslüman! 'Sabır ve şükür, insanı kemâle (olgunluğa) erdirir.' (Yunus Emre) Sabrettin ve kazandın, haydi devam edelim!" },
+        { id: "correct_19", mood: "happy", text: "Maşallah Müslüman! 'Sen yola çık, yol sana görünür.' (Mevlânâ) Cesaretle adım attın ve bölümü fethettin, sıradaki maceraya!" }
+      ],
+      wrong: [
+        { id: "wrong_1",  mood: "sad", text: "Dikkatli ol Müslüman. Şunu unutma gayret bizden, tevfik Allah'tandır. Tekrar dene." },
+        { id: "wrong_2",  mood: "sad", text: "Müslüman, her yenilgi bir kayıp değildir. Tekrar dene." },
+        { id: "wrong_3",  mood: "sad", text: "Pes etme Müslüman. Allah sabredenlerle beraberdir." },
+        { id: "wrong_4",  mood: "sad", text: "Sefer bizden, zafer Allah'tandır. Tekrar dene Müslüman." },
+        { id: "wrong_5",  mood: "sad", text: "Mümin bir delikten iki defa sokulmaz. Haydi Müslüman tekrar dene." },
+        { id: "wrong_6",  mood: "sad", text: "Kaybetmek, nasıl kazanacağını öğrenmenin ilk adımıdır. Haydi Müslüman tekrar dene." },
+        { id: "wrong_7",  mood: "sad", text: "Ah Müslüman başaramadık, tekrar deneyelim." },
+        { id: "wrong_8",  mood: "sad", text: "Müslüman dersine çalıştın mı? Haydi tekrar dene." },
+        { id: "wrong_9",  mood: "sad", text: "Müslüman sana güveniyorum, tekrar dene." },
+        { id: "wrong_10", mood: "sad", text: "Umutsuz durumlar yoktur, umutsuz insanlar vardır. Haydi tekrar dene Müslüman." }
+      ],
+      lose: [
+        { id: "lose_1", mood: "sad", text: "Müslüman dersine çalışmadığını görüyorum. Çalışıp bir daha buluşalım. Allah'a emanet ol." },
+        { id: "lose_2", mood: "sad", text: "Müslüman aklın başka yerlerde. Namazını mı kılmadın?" },
+        { id: "lose_3", mood: "sad", text: "Müslüman sanki bir eksiğin var. Bilmiyorsan bilenlere sorabilirsin." },
+        { id: "lose_4", mood: "sad", text: "Ah Müslüman kaybettik. Başa dönelim." },
+        { id: "lose_5", mood: "sad", text: "Müslüman kaybetmek de kazanmak da mümkün. Haydi tekrar dene." }
+      ],
+      win: [
+        { id: "win_1", mood: "happy", text: "Maşallah Müslüman! 'İnsan için ancak çalıştığının karşılığı vardır.' (Necm Suresi, 39) Sabrettin, çabaladın ve zirveye ulaştın. Bu büyük zafer senin hakkın! Rabbim hayatındaki bütün sınavlarda da yardımcın olsun. Tebrik ediyorum!" },
+        { id: "win_2", mood: "happy", text: "Tebrikler Müslüman! Mevlânâ'nın dediği gibi; 'Sen yola çık, yol sana görünür.' Sen de cesaretle yola çıktın, engelleri aştın ve büyük finali kazandın! Gerçek hayatta da yolun hep açık olsun!" },
+        { id: "win_3", mood: "happy", text: "Maşallah Müslüman! Bu zorlu yolculuğun sonuna alnının akıyla ulaştın. Sabrın, dikkatin ve gayretinle oyunu bitirdin. Rabbim zihnini ve yolunu her daim açık etsin!" },
+        { id: "win_4", mood: "happy", text: "Tebrik ediyorum Müslüman! Oyunu tamamladın ama öğrenme yolculuğun hiç bitmesin. 'İki günü birbirine eşit olan ziyandadır.' hadisini unutma; hayat oyununda da hep zirvede kal!" },
+        { id: "win_5", mood: "happy", text: "Maşallah Müslüman! Yunus Emre'nin dediği gibi; 'Sabır ve şükür, insanı olgunluğa erdirir.' Oyun boyunca sabrettin, şimdi şükür ve zafer vakti! Bütün bölümleri başarıyla tamamladın, tebrikler!" }
+      ]
+    };
+
+    // Tüm 42 mesajı benzersiz ID ile eşleyen indeks (karışmayı önler)
+    const DIALOGUE_REGISTRY = {};
+    Object.keys(DIALOGUES).forEach((category) => {
+      DIALOGUES[category].forEach((entry) => {
+        DIALOGUE_REGISTRY[entry.id] = entry;
+      });
+    });
+
+    /*************************************************************************
+     * 2. SEVİYE YAPILANDIRMASI VE 40 SORULUK TAM HAVUZ (HADİS İPUÇLARIYLA)
+     *************************************************************************/
+    const LEVELS = [
+      { id: "kolay", name: "KOLAY", time: 15, themeName: "Deniz Feneri ve Gözetleme Kulesi", bpm: 118 },
+      { id: "orta", name: "ORTA", time: 20, themeName: "Tarihi Tren İstasyonu ve Peronlar", bpm: 132 },
+      { id: "zor", name: "ZOR", time: 25, themeName: "Tarihi Çeşme ve Meydan Anıtı", bpm: 146 },
+      { id: "cokzor", name: "ÇOK ZOR", time: 30, themeName: "Çatı Katı ve Çıkış Halatı", bpm: 162 }
+    ];
+
+    const QUESTION_BANK = {
+      kolay: [
+        {
+          q: "İslam dininin iki temel kaynağı aşağıdakilerden hangisidir?",
+          options: ["Kur'an-ı Kerim ve Sünnet", "Tevrat ve İncil", "Kıssalar ve Ahlak", "İbadet ve Muamelat"],
+          answer: 0,
+          hintType: "hadis",
+          hint: "“Size iki şey bırakıyorum. Onlara sımsıkı sarılırsanız, yolunuzu şaşırmazsınız: Allah'ın Kitabı ve Peygamberinin sünneti.” (İmam Mâlik, Kader, 3)"
+        },
+        {
+          q: "Kur'an-ı Kerim toplam kaç yılda ve hangi dilde indirilmiştir?",
+          options: ["10 yılda – Türkçe", "23 yılda – Arapça", "40 yılda – İbranice", "13 yılda – Farsça"],
+          answer: 1,
+          hintType: "telmih",
+          hint: "Hz. Muhammed (s.a.v.) 40 yaşında peygamber olmuş ve 63 yaşında vefat etmiştir. İlahi kitaplar gönderildikleri toplumun diliyle indirilmiştir; Mekke ve Medine halkının konuştuğu dili ve aradaki yıl farkını düşün!"
+        },
+        {
+          q: "Kur'an-ı Kerim hangi sure ile başlar, hangi sure ile sona erer?",
+          options: ["Bakara – İhlas", "Yasin – Kevser", "Fâtiha – Nâs", "Alak – Felak"],
+          answer: 2,
+          hintType: "telmih",
+          hint: "Namazların her rekâtında ilk okuduğumuz ve 'açılış, başlangıç' anlamına gelen sure ile başlar; kötülüklerden Allah'a sığınmak için Felak suresinden hemen sonra okuduğumuz sure ile biter."
+        },
+        {
+          q: "Hz. Peygamber'in (s.a.v.) sözleri, uygulamaları ve sahabilerin davranışlarını onaylamasına ne ad verilir?",
+          options: ["Kıssa", "Sünnet", "Muamelat", "Furkan"],
+          answer: 1,
+          hintType: "hadis",
+          hint: "“Sözün en güzeli Allah'ın Kitabı'dır. Rehberliğin en güzeli ise Muhammed'in rehberliğidir.” (İbn Mâce, Sünnet, 7)"
+        },
+        {
+          q: "Kur'an-ı Kerim'in sözlük anlamları arasında aşağıdakilerden hangisi yer almaz?",
+          options: ["Okumak", "Toplamak", "Bir araya getirmek", "Gizlemek"],
+          answer: 3,
+          hintType: "telmih",
+          hint: "Kur'an, insanlara açıkça duyurulmak ve ayetleri bir araya getirilip tilavet edilmek için indirilmiştir. Şıklardan biri bu açık ve anlaşılır amaçla tamamen zıt bir anlam taşıyor."
+        },
+        {
+          q: "Aşağıdakilerden hangisi Kur'an-ı Kerim'in ana konularından biri değildir?",
+          options: ["İnanç", "İbadet", "Coğrafya", "Ahlak"],
+          answer: 2,
+          hintType: "telmih",
+          hint: "Kur'an-ı Kerim insanın Allah'la bağını, kulluk görevlerini ve güzel davranışlarını düzenleyen bir hidayet rehberidir; şıklardan biri ise yeryüzü şekillerini inceleyen bir okul dersidir."
+        },
+        {
+          q: "İslam inancının en temel esası aşağıdakilerden hangisidir?",
+          options: ["Allah'ın (c.c.) varlığına ve birliğine inanmak", "Çok mal biriktirmek", "Sadece geçmiş kavimleri bilmek", "Ticaret kurallarını ezberlemek"],
+          answer: 0,
+          hintType: "hadis",
+          hint: "“İman yetmiş küsur şubedir; en üstünü 'Lâ ilâhe illallah' (Allah'tan başka ilah yoktur) demektir.” (Müslim, Îmân, 58)"
+        },
+        {
+          q: "Kur'an-ı Kerim'de 'kalpleri iyileştiren, şifa veren' anlamında kullanılan isim hangisidir?",
+          options: ["en-Nur", "eş-Şifa", "ez-Zikir", "el-Hâdi"],
+          answer: 1,
+          hintType: "ayet",
+          hint: "“Ey insanlar! Size Rabbinizden bir öğüt, gönüllerdekine bir [...], müminler için bir hidayet ve rahmet gelmiştir.” (Yûnus suresi, 57. ayet)"
+        },
+        {
+          q: "Hz. Nuh'a (a.s.) inanmayan kavmi hangi büyük felaketle cezalandırılmıştır?",
+          options: ["Kuraklık", "Deprem", "Tufan (Nuh Tufanı)", "Çekirge istilası"],
+          answer: 2,
+          hintType: "ayet",
+          hint: "“Bizim gözetimimiz altında ve öğrettiğimiz şekilde gemiyi yap, haktan sapanlar için bana başvuruda bulunma! Onlar boğulacaklar!” (Hûd suresi, 37. ayet)"
+        },
+        {
+          q: "Hz. Nuh'un (a.s.) tufandan sonra gemisinin oturduğu dağın adı nedir?",
+          options: ["Nur Dağı", "Cudi Dağı", "Uhud Dağı", "Sina Dağı"],
+          answer: 1,
+          hintType: "ayet",
+          hint: "“Ey yeryüzü! Yut suyunu. Ey gök! Tut suyunu” denildi. Su çekildi, iş bitirildi. Gemi de [...] üzerine oturdu. (Hûd suresi, 44. ayet)"
+        }
+      ],
+      orta: [
+        {
+          q: "Kur'an-ı Kerim'in 'iyi ile kötüyü, doğru ile yanlışı, helal ile haramı birbirinden ayıran' anlamına gelen ismi hangisidir?",
+          options: ["el-Hâdi", "ez-Zikir", "el-Furkan", "en-Nur"],
+          answer: 2,
+          hintType: "ayet",
+          hint: "“Âlemlere bir uyarıcı olsun diye kuluna [...] indiren Allah'ın şanı yücedir.” (Furkân suresi, 1. ayet)"
+        },
+        {
+          q: "Kur'an-ı Kerim'de borç alıp verme, alışveriş, evlenme, boşanma, miras, suçlar ve cezalar gibi sosyal hayatı düzenleyen hükümlere ne ad verilir?",
+          options: ["Kıssa", "Muamelat", "İtikad", "Tebliğ"],
+          answer: 1,
+          hintType: "telmih",
+          hint: "Günlük hayatta kullandığımız 'muamele' (insanlar arası işlem ve ilişki) kelimesiyle aynı kökten gelir. İbadetlerin dışında kalan sosyal ve hukuki ilişkileri ifade eder."
+        },
+        {
+          q: "Kur'an-ı Kerim'de geçmiş peygamberler ve kavimlerle ilgili ibret verici olayların anlatıldığı bölümlere ne denir?",
+          options: ["Hadis", "Sünnet", "Kıssa", "Sure"],
+          answer: 2,
+          hintType: "ayet",
+          hint: "“Andolsun ki, onların [...] akıl sahipleri için ibret vardır...” (Yûsuf suresi, 111. ayet)"
+        },
+        {
+          q: "Aşağıdakilerden hangisi Kur'an-ı Kerim'in 'insanlara doğru yolu gösteren, rehberlik eden' anlamındaki ismidir?",
+          options: ["el-Hâdi", "eş-Şifa", "el-Furkan", "ez-Zikir"],
+          answer: 0,
+          hintType: "ayet",
+          hint: "“Ramazan ayı, insanlar için bir hidayet rehberi, doğru yolun ve hak ile batılı birbirinden ayırmanın apaçık delilleri olarak Kur'an'ın kendisinde indirildiği aydır...” (Bakara suresi, 185. ayet)"
+        },
+        {
+          q: "Kur'an-ı Kerim'de namazın farz olduğu bildirilmiş ancak kaç rekât ve nasıl kılınacağı detaylandırılmamıştır. Bu durum aşağıdakilerden hangisinin önemini doğrudan gösterir?",
+          options: ["Sünnetin Kur'an'ı açıklama görevinin", "Kıssaların tarihî değerinin", "Arapça bilmenin zorunluluğunun", "Yalnızca Mekke'de inen ayetlerin"],
+          answer: 0,
+          hintType: "hadis",
+          hint: "“Beni nasıl namaz kılarken görüyorsanız, siz de öylece namaz kılınız.” (Buhârî, Ezan, 18)"
+        },
+        {
+          q: "'Ben cinleri ve insanları, ancak bana kulluk etsinler diye yarattım.' (Zâriyât, 56) ayeti Kur'an'ın hangi ana konusuyla doğrudan ilgilidir?",
+          options: ["Muamelat", "İbadet", "Kıssalar", "Miras"],
+          answer: 1,
+          hintType: "ayet",
+          hint: "“Ben cinleri ve insanları, ancak bana kulluk etsinler diye yarattım.” (Zâriyât suresi, 56. ayet)"
+        },
+        {
+          q: "Hz. Âişe (r.a.), Hz. Peygamber'in (s.a.v.) ahlakını soran bir sahabiye hangi cevabı vermiştir?",
+          options: ["'Onun ahlakı Kur'an'dı.'", "'O sadece ibadet ederdi.'", "'Onun ahlakı sadece ticaretti.'", "'Bunu kimse bilemez.'"],
+          answer: 0,
+          hintType: "hadis",
+          hint: "Sa'd b. Hişâm, Hz. Âişe'den (r.a.) Resulullah'ın ahlakını anlatmasını istediğinde o, “Sen Kur'an okuyorsun değil mi?” diyerek karşılık vermiştir. (Müslim, Müsâfirîn, 139)"
+        },
+        {
+          q: "Kur'an-ı Kerim'de iyi, doğru ve güzel davranışlar hangi kavramla adlandırılır?",
+          options: ["Muamelat", "Salih amel", "Kıssa", "İtikad"],
+          answer: 1,
+          hintType: "ayet",
+          hint: "“...Şüphesiz iman edip [...] işleyen, namazı dosdoğru kılan ve zekâtı verenlerin mükâfatları Rableri katındadır.” (Bakara suresi, 277. ayet)"
+        },
+        {
+          q: "Aşağıdakilerden hangisi Hz. Nuh'un (a.s.) tevhide davet yöntemlerinden biridir?",
+          options: ["Sadece zenginleri davet etmesi", "Kavmini gece gündüz, bazen gizli bazen açıktan davet etmesi", "İlk tepkiden sonra davetten vazgeçmesi", "Kavminden ayrılıp başka bir ülkeye göç etmesi"],
+          answer: 1,
+          hintType: "ayet",
+          hint: "“Nuh: 'Ey Rabbim! Doğrusu ben kavmimi gece gündüz davet ettim... Sonra onlarla hem açıktan açığa hem de gizli gizli konuştum.' dedi.” (Nûh suresi, 5-9. ayetler)"
+        },
+        {
+          q: "'Doğrusu kitabı biz indirdik, onun koruyucusu elbette biziz.' (Hicr, 9) ayeti Kur'an-ı Kerim'in hangi özelliğini vurgulamaktadır?",
+          options: ["23 yılda indirilmesini", "Arapça olmasını", "Hiçbir harfinin değiştirilmeden korunacağını", "Kıssalar içermesini"],
+          answer: 2,
+          hintType: "ayet",
+          hint: "“Doğrusu kitabı biz indirdik, onun koruyucusu elbette biziz.” (Hicr suresi, 9. ayet)"
+        }
+      ],
+      zor: [
+        {
+          q: "Aşağıdakilerden hangisi Kur'an-ı Kerim'in isimlerinden biri olan 'ez-Zikir' kavramının anlamıdır?",
+          options: ["Her şeyi aydınlatan", "Düşündüren, hatırlatan", "Kalpleri iyileştiren", "Doğru yolu gösteren"],
+          answer: 1,
+          hintType: "telmih",
+          hint: "Allah'ı anmak ve unutmamak için yaptığımız 'zikir' ibadetini düşün. Bu isim de Kur'an'ın insana unuttuklarını yeniden akla getiren yönüne işaret eder."
+        },
+        {
+          q: "'Göklerde ve yerde olanların, güneş, ay, yıldızlar, dağlar, ağaçlar, hayvanların ve insanların birçoğunun Allah'a secde ettiklerini görmüyor musun?' (Hac, 18) ayetinden çıkarılabilecek temel yargı nedir?",
+          options: ["Sadece insanlar ibadetle sorumludur.", "Kâinattaki tüm varlıklar Allah'a ibadet etmektedir.", "İbadet yalnızca mescitlerde yapılır.", "İnsanlar diğer varlıklardan üstün değildir."],
+          answer: 1,
+          hintType: "ayet",
+          hint: "“Göklerde ve yerde olanların, güneş, ay, yıldızlar, dağlar, ağaçlar, hayvanların ve insanların birçoğunun Allah'a secde ettiklerini görmüyor musun?” (Hac suresi, 18. ayet)"
+        },
+        {
+          q: "'Ey inananlar! Zannın çoğundan sakının... Birbirinizin suçunu araştırmayın; kimse kimseyi çekiştirmesin...' (Hucurât, 12) ayeti Kur'an'ın hangi ana konusu kapsamında değerlendirilir?",
+          options: ["İnanç", "İbadet", "Ahlak", "Kıssalar"],
+          answer: 2,
+          hintType: "ayet",
+          hint: "“Ey inananlar! Zannın çoğundan sakının, zira zannın bir kısmı günahtır. Birbirinizin suçunu araştırmayın; kimse kimseyi çekiştirmesin...” (Hucurât suresi, 12. ayet)"
+        },
+        {
+          q: "Hz. Nuh (a.s.), inkârcılara karşı verdikleri mücadele ve sabırların büyüklüğünden dolayı Kur'an'da övülen beş büyük peygamber grubunun ilkidir. Bu gruba ne ad verilir?",
+          options: ["Ülü'l-azm", "Ashab-ı kiram", "Salih kullar", "Muhacirler"],
+          answer: 0,
+          hintType: "telmih",
+          hint: "Büyük zorluklar karşısında yılmadan kararlılık ve 'azim' gösteren peygamberler anlamındaki bir tamlamadır. Şıkların içinde 'azim' kelimesinin kökünü ara!"
+        },
+        {
+          q: "Hz. Nuh'un (a.s.) kavminin ileri gelenleri ona neden inanmamışlardır?",
+          options: ["Hz. Nuh'un mucize göstermemesi yüzünden", "Zenginliğe düşkünlükleri, kibirleri ve Hz. Nuh'a alt tabakadan fakirlerin uymasını küçümsemeleri yüzünden", "Hz. Nuh'un başka bir kabileden olması yüzünden", "Tufanın gerçekleşmeyeceğine kanıt bulmaları yüzünden"],
+          answer: 1,
+          hintType: "ayet",
+          hint: "“...Biz seni sadece bizim gibi bir insan olarak görüyoruz. Sana alt tabakamızdan başkasının uyduğunu da görmüyoruz...” (Hûd suresi, 27. ayet)"
+        },
+        {
+          q: "Aşağıdaki ayetlerden hangisi Kur'an'ın 'sosyal hayat (muamelat)' konusundaki ticaret ilkeleriyle doğrudan ilgilidir?",
+          options: ["'Biz insana anne babasına iyi davranmayı emrettik...' (Ahkâf, 15)", "'Ölçtüğünüzde ölçmeyi tam yapın, doğru terazi ile tartın...' (İsrâ, 35)", "'Hiçbir suçlu başkasının suçunu yüklenmez...' (En'âm, 164)", "'Kitaptan sana vahyolunanı oku, namazı da dosdoğru kıl...' (Ankebût, 45)"],
+          answer: 1,
+          hintType: "hadis",
+          hint: "“Bizi aldatan bizden değildir.” (Müslim, Îmân, 164)"
+        },
+        {
+          q: "Kur'an-ı Kerim'de zekât ve hac ibadetleri emredilmiştir; ancak hangi maldan ne kadar zekât verileceği veya haccın şartları ve kıyafetleri nasıl açıklığa kavuşmuştur?",
+          options: ["Geçmiş kavimlerin kıssalarıyla", "Hz. Peygamber'in (s.a.v.) sünnetiyle", "Sahabilerin kendi tercihleriyle", "Önceki ilahi kitaplarla"],
+          answer: 1,
+          hintType: "ayet",
+          hint: "“...İnsanlara, kendilerine indirileni açıklaman ve onların da (üzerinde) düşünmeleri için sana bu Kur'an'ı indirdik.” (Nahl suresi, 44. ayet)"
+        },
+        {
+          q: "Kur'an kıssalarının anlatılma amaçları arasında aşağıdakilerden hangisi yer almaz?",
+          options: ["Akıl sahipleri için ibret ve öğüt vermek", "Hz. Peygamber'in ve ilk Müslümanların kalbini pekiştirmek", "İnkârcıları uyarmak ve emirleri somutlaştırmak", "Sadece geçmişte kalan tarihî bir hikâye kitabı oluşturmak"],
+          answer: 3,
+          hintType: "ayet",
+          hint: "“Andolsun ki, onların kıssalarında akıl sahipleri için ibret vardır...” (Yûsuf suresi, 111. ayet)"
+        },
+        {
+          q: "Hz. Nuh'un (a.s.) kavminin ileri gelenleri, kendisine inanan yoksulları yanından kovmasını istediğinde Hz. Nuh'un tepkisi ne olmuştur?",
+          options: ["Onları bir süreliğine uzaklaştırmıştır.", "İman edenleri kovmayacağını söyleyip bu haksızlığa karşı çıkmıştır.", "Zenginlerin teklifini düşünmek için süre istemiştir.", "Kavmiyle tüm iletişimini kesmiştir."],
+          answer: 1,
+          hintType: "ayet",
+          hint: "“...(Siz istiyorsunuz diye) ben iman edenleri kovacak değilim; onlar (imanları sayesinde) Rablerine kavuşacaklardır...” (Hûd suresi, 29. ayet)"
+        },
+        {
+          q: "Kur'an-ı Kerim'in insanı düşünmeye ve aklını kullanmaya yöneltmesiyle ilgili olarak aşağıdakilerden hangisi doğrudur?",
+          options: ["Kur'an'da pek çok yerde 'Ey akıl sahipleri' diye seslenilir.", "Kur'an yalnızca duygulara hitap eder, aklı dışlar.", "Kâinattaki düzenin tesadüfen oluştuğunu söyler.", "Düşünmeyi sadece peygamberlere özgü kılar."],
+          answer: 0,
+          hintType: "ayet",
+          hint: "“...Belki artık düşünürsünüz.” (Mü'min suresi, 67. ayet)"
+        }
+      ],
+      cokzor: [
+        {
+          q: "'Allah'ı ve peygamberlerini inkâr eden, 'Bir kısmına inanır bir kısmını inkâr ederiz' diyenler, işte onlar gerçekten kâfir olanlardır...' (Nisâ, 150-151) ayeti iman esaslarının hangi özelliğini vurgular?",
+          options: ["İman esaslarının bir bütün olduğunu ve ayrım yapılamayacağını", "Sadece son peygambere inanmanın yeterli olduğunu", "İbadetlerin imandan bağımsız olduğunu", "Ahiret inancının diğer esaslardan ayrı tutulduğunu"],
+          answer: 0,
+          hintType: "ayet",
+          hint: "“Allah'ı ve peygamberlerini inkâr eden, Allah'la peygamberleri arasını ayırmak isteyen, 'Bir kısmına inanır bir kısmını inkâr ederiz' diyenler, işte onlar gerçekten kâfir olanlardır...” (Nisâ suresi, 150-151. ayetler)"
+        },
+        {
+          q: "Hz. Nuh (a.s.), peygamberin zengin, gaybı bilen veya melek olması gerektiğini savunan inkârcılara Hûd suresi 31. ayette hangi cevabı vermiştir?",
+          options: ["'Allah'ın hazineleri benim yanımdadır, dilediğime veririm.'", "'Size Allah'ın hazineleri benim yanımdadır demiyorum, gaybı da bilmem, melek olduğumu da söylemiyorum.'", "'Ben yakında melek olarak geri döneceğim.'", "'Gaybı sadece kavmin ileri gelenleri bilebilir.'"],
+          answer: 1,
+          hintType: "ayet",
+          hint: "“Size, 'Allah'ın hazineleri benim yanımdadır' demiyorum, [...] da bilmem, [...] olduğumu da söylemiyorum...” (Hûd suresi, 31. ayet)"
+        },
+        {
+          q: "'İnsanlara, kendilerine indirileni açıklaman ve onların da (üzerinde) düşünmeleri için sana bu Kur'an'ı indirdik.' (Nahl, 44) ayeti Hz. Peygamber'in (s.a.v.) hangi iki yönünü birlikte ortaya koymaktadır?",
+          options: ["Sadece tebliğ etmesi ve savaşlara katılması", "Kur'an'ı açıklama (tebyin) görevi ve insanların ayetler üzerinde tefekkür etmesine rehberlik etmesi", "Kur'an'ı ezberlemesi ve yazıya geçirmesi", "Yalnızca ahlaki kuralları belirlemesi"],
+          answer: 1,
+          hintType: "ayet",
+          hint: "“...İnsanlara, kendilerine indirileni açıklaman ve onların da (üzerinde) düşünmeleri için sana bu Kur'an'ı indirdik.” (Nahl suresi, 44. ayet)"
+        },
+        {
+          q: "Aşağıdaki eşleştirmelerden hangisi Kur'an-ı Kerim'in isimleri ve anlamları bakımından yanlıştır?",
+          options: ["en-Nur – Her şeyi aydınlatan", "el-Hâdi – Doğru yolu gösteren, rehberlik eden", "el-Furkan – Kalpleri iyileştiren, şifa veren", "ez-Zikir – Düşündüren, hatırlatan"],
+          answer: 2,
+          hintType: "telmih",
+          hint: "Arapça kelimelerin Türkçe karşılıklarını düşün: 'Nur' ışık, 'Zikir' hatırlatma, 'Hâdi' hidayet ve yol göstericiliktir. Peki 'fark' kelimesiyle aynı kökten gelen isim, kalplere şifa vermekle mi ilgilidir?"
+        },
+        {
+          q: "Hz. Nuh (a.s.) en sonunda kavmini toplanıp kesin bir karara varmaya ve kendisine mühlet vermeden yapacaklarını yapmaya çağırmıştır (Yûnus, 71). Bu çağrının temel sebebi nedir?",
+          options: ["Kavmiyle fiziksel bir savaşa girmek istemesi", "Daha sonra içlerinden birinin 'Aslında ben iman edecektim.' diyerek başkasına suç atmasını engellemek", "Gemiyi yapması için onlardan yardım istemek", "İleri gelenlerin liderliğini kabul ettiğini göstermek"],
+          answer: 1,
+          hintType: "ayet",
+          hint: "“...Bilin ki ben yalnız Allah'a dayanıp güveniyorum; siz de ortaklarınızı toplayıp ne yapacağınızı kararlaştırın... ve bana mühlet de vermeden yapacağınızı yapın.” (Yûnus suresi, 71. ayet)"
+        },
+        {
+          q: "'(Ey Muhammed!) Peygamberlerin haberlerinden, kendileriyle senin kalbini pekiştirdiğimiz her bir haberi sana aktarıyoruz. Bunlarda sana hak, mü'minlere de bir öğüt ve hatırlatma gelmiştir.' (Hûd, 120) ayetinde kıssaların hangi işlevine doğrudan değinilmemiştir?",
+          options: ["Hz. Peygamber'in kalbini pekiştirmesi", "Mü'minlere öğüt ve hatırlatma olması", "Hakikati (hakkı) bildirmesi", "Hukuki miras kurallarını belirlemesi"],
+          answer: 3,
+          hintType: "ayet",
+          hint: "“(Ey Muhammed!) Peygamberlerin haberlerinden, kendileriyle senin kalbini pekiştirdiğimiz her bir haberi sana aktarıyoruz. Bunlarda sana hak, mü'minlere de bir öğüt ve hatırlatma gelmiştir.” (Hûd suresi, 120. ayet)"
+        },
+        {
+          q: "Aşağıdaki ayetlerden hangisi Kur'an'ın 'gerçeği açıklayan (Mübîn)' olma özelliğine doğrudan işaret eder?",
+          options: ["'... Bunlar, gerçeği açıklayan Kitab'ın ayetleridir.' (Yûsuf, 1)", "'Doğrusu kitabı biz indirdik, onun koruyucusu elbette biziz.' (Hicr, 9)", "'Allah şüphesiz adaleti, iyilik yapmayı, yakınlara bakmayı emreder...' (Nahl, 90)", "'Ramazan ayı insanlar için bir hidayet rehberi...' (Bakara, 185)"],
+          answer: 0,
+          hintType: "ayet",
+          hint: "“...Bunlar, gerçeği açıklayan Kitab'ın ayetleridir.” (Yûsuf suresi, 1. ayet)"
+        },
+        {
+          q: "'Size iki şey bırakıyorum: Allah'ın Kitabı ve Peygamberinin sünneti.' hadisi ile 'Sözün en güzeli Allah'ın Kitabı'dır. Rehberliğin en güzeli ise Muhammed'in rehberliğidir.' hadisinin ortak ana fikri nedir?",
+          options: ["Kur'an ve sünnetin İslam'ın ayrılmaz iki temel kaynağı ve rehberi olduğu", "Sadece Kur'an'ı okumanın yeterli olduğu", "Sünnetin yalnızca ibadet alanıyla sınırlı olduğu", "İslam'ın sadece Mekke döneminde tamamlandığı"],
+          answer: 0,
+          hintType: "hadis",
+          hint: "“Sizin en hayırlınız Kur'an'ı öğrenen ve öğreteninizdir.” (Tirmizî, Fedâilü'l-Kur'an, 15)"
+        },
+        {
+          q: "Kur'an-ı Kerim'in terim tanımında yer alan 'okunması ve yaşanması ile ibadet edilen' ifadesi, Kur'an'ın hangi yönünü vurgular?",
+          options: ["Yalnızca güzel sesle okunması gereken bir eser olduğunu", "Hem tilavetinin (okunmasının) hem de hükümlerini hayata geçirmenin kulluk görevi olduğunu", "Sadece namazlarda okunması gerektiğini", "Yalnızca âlimler tarafından anlaşılabileceğini"],
+          answer: 1,
+          hintType: "telmih",
+          hint: "İfadedeki iki temel eyleme dikkat et: Biri dil ile seslendirmek, diğeri ise öğütlerini günlük davranışlara yansıtmak. Bu ikisini bir arada kapsayan seçeneği bul!"
+        },
+        {
+          q: "Aşağıdaki ifadelerden hangisi ünitede yer alan bilgilere göre yanlıştır?",
+          options: ["Kur'an-ı Kerim'de Hz. Nuh (a.s.) döneminde tapınılan bazı putların isimleri zikredilmiştir.", "İbadet yalnızca namaz, oruç, zekât ve hac ile sınırlıdır; güzel söz söylemek ibadet sayılmaz.", "Ahirete iman, hiçbir varlığın amaçsız ve boş yere yaratılmadığı sonucuna ulaştırır.", "Kur'an-ı Kerim'in hem Mekke'de hem de Medine'de indirilmiş ayetleri vardır."],
+          answer: 1,
+          hintType: "hadis",
+          hint: "“Her iyilik bir sadakadır.” (Buhârî, Edeb, 33)"
+        }
+      ]
+    };
+
+    /*************************************************************************
+     * 3. WEB AUDIO API - 8-BİT RETRO MÜZİK, TİK-TAK VE SES EFEKTLERİ
+     *************************************************************************/
+    class RetroAudio {
+      constructor() {
+        this.ctx = null;
+        this.muted = false;
+        this.bgmTimer = null;
+        this.step = 0;
+        this.bpm = 118;
+        this.isPlayingBGM = false;
+        this.ducked = false; // Diyalog konuşurken müziği hafifçe kısar
+      }
+
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          this.ctx = new AudioCtx();
+        }
+        if (this.ctx.state === "suspended") this.ctx.resume();
+      }
+
+      toggleMute() {
+        this.muted = !this.muted;
+        if (this.muted && typeof dialogueVoice !== "undefined") {
+          dialogueVoice.stop();
+        }
+        return this.muted;
+      }
+
+      playTone(freq, duration, type = "square", volume = 0.07, delay = 0) {
+        if (this.muted || !this.ctx) return;
+        const now = this.ctx.currentTime + delay;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(volume, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + duration);
+      }
+
+      startBGM(bpm = 118) {
+        this.init();
+        this.bpm = bpm;
+        this.isPlayingBGM = true;
+        this.stopSynthBGM();
+        const melody = [
+          220, 261.63, 329.63, 261.63, 293.66, 329.63, 392.00, 329.63,
+          220, 261.63, 329.63, 440.00, 392.00, 329.63, 293.66, 246.94
+        ];
+        const bass = [110, 110, 130.81, 130.81, 146.83, 146.83, 164.81, 164.81];
+
+        const tick = () => {
+          if (!this.isPlayingBGM) return;
+          const note = melody[this.step % melody.length];
+          const bNote = bass[Math.floor(this.step / 2) % bass.length];
+          if (!this.muted) {
+            const duckMult = this.ducked ? 0.35 : 1.0;
+            this.playTone(note, 0.13, "square", 0.032 * duckMult);
+            if (this.step % 2 === 0) this.playTone(bNote, 0.2, "triangle", 0.05 * duckMult);
+          }
+          this.step++;
+          this.bgmTimer = setTimeout(tick, (60 / this.bpm / 2) * 1000);
+        };
+        tick();
+      }
+
+      stopSynthBGM() {
+        if (this.bgmTimer) {
+          clearTimeout(this.bgmTimer);
+          this.bgmTimer = null;
+        }
+      }
+
+      stopAllBGM() {
+        this.isPlayingBGM = false;
+        this.stopSynthBGM();
+      }
+
+      pauseBGM() {
+        this.stopSynthBGM();
+      }
+
+      resumeBGM() {
+        if (!this.isPlayingBGM) return;
+        this.startBGM(this.bpm);
+      }
+
+      playTick(urgency = 0) {
+        this.init();
+        if (this.muted) return;
+        if (urgency === 0) {
+          this.playTone(700, 0.04, "sine", 0.03);
+        } else if (urgency === 1) {
+          this.playTone(880, 0.06, "triangle", 0.06);
+        } else {
+          this.playTone(1080, 0.07, "sawtooth", 0.09);
+          this.playTone(540, 0.07, "square", 0.06, 0.09);
+        }
+      }
+
+      playCorrect() {
+        this.init();
+        this.playTone(523.25, 0.1, "square", 0.09, 0);
+        this.playTone(659.25, 0.1, "square", 0.09, 0.09);
+        this.playTone(783.99, 0.18, "square", 0.1, 0.18);
+      }
+
+      playWrong() {
+        this.init();
+        this.playTone(220, 0.16, "sawtooth", 0.1, 0);
+        this.playTone(174.61, 0.26, "sawtooth", 0.1, 0.14);
+      }
+
+      playHint() {
+        this.init();
+        this.playTone(587.33, 0.08, "triangle", 0.08, 0);
+        this.playTone(880, 0.14, "triangle", 0.08, 0.08);
+      }
+
+      playLevelUp() {
+        this.init();
+        [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+          this.playTone(f, 0.14, "square", 0.09, i * 0.1);
+        });
+      }
+
+      playLose() {
+        this.init();
+        [330, 293.66, 261.63, 196].forEach((f, i) => {
+          this.playTone(f, 0.22, "sawtooth", 0.09, i * 0.18);
+        });
+      }
+
+      playFirework() {
+        this.init();
+        if (this.muted) return;
+        this.playTone(280 + Math.random() * 380, 0.09, "triangle", 0.04, 0);
+        this.playTone(720 + Math.random() * 480, 0.12, "sine", 0.03, 0.05);
+      }
+    }
+
+    const audio = new RetroAudio();
+
+    /*************************************************************************
+     * 3B. DOĞAL & ÇOCUKSU DİYALOG SESLENDİRME MOTORU (YAVUZ SELİM)
+     * En doğal (Natural / Google) Türkçe sesi seçer, çocuksu sıcak perdede
+     * ve cümle içi doğal tonlama ile okur; mesajlar birbirine karışmaz.
+     *************************************************************************/
+    class NaturalChildVoice {
+      constructor() {
+        this.voices = [];
+        this.selectedVoice = null;
+        this.currentUtterance = null;
+        this.activeMessageId = null;
+        this.isSpeaking = false;
+        this.speakSeq = 0;
+        this.fallbackTimer = null;
+        this.unlocked = false;
+
+        if ("speechSynthesis" in window) {
+          this.loadVoices();
+          window.speechSynthesis.onvoiceschanged = () => this.loadVoices();
+        }
+      }
+
+      loadVoices() {
+        try {
+          const all = window.speechSynthesis.getVoices() || [];
+          const trVoices = all.filter(v => (v.lang || "").toLowerCase().startsWith("tr"));
+          this.voices = trVoices.length ? trVoices : all;
+
+          // En insansı ve çocuk sesine en doğal yaklaşan Türkçe sesi önceliklendir
+          const scoreVoice = (v) => {
+            const name = (v.name || "").toLowerCase();
+            let score = 0;
+            if (/natural|neural|online/.test(name)) score += 50;
+            if (/google/.test(name)) score += 40;
+            if (/emel|yelda|seda|filiz|eda|ayşe|ayse/.test(name)) score += 30;
+            if (/ahmet|tolga|cem|mehmet/.test(name)) score -= 10;
+            if (v.localService === false) score += 10;
+            return score;
+          };
+
+          const sorted = [...trVoices].sort((a, b) => scoreVoice(b) - scoreVoice(a));
+          this.selectedVoice = sorted[0] || null;
+        } catch (_) {}
+      }
+
+      // Konuşma motoru desteklenmezse çok yumuşak, sıcak çocuksu mırıltı yedeği
+      playSoftFallback(text, seq) {
+        if (audio.muted || seq !== this.speakSeq) return;
+        try {
+          audio.init();
+          const ctx = audio.ctx;
+          if (!ctx) return;
+          let idx = 0;
+          const words = text.split(/\s+/).filter(Boolean);
+          const totalBeats = Math.min(26, Math.max(4, words.length * 2));
+
+          const step = () => {
+            if (audio.muted || seq !== this.speakSeq) {
+              this.setSpeakingUI(false);
+              return;
+            }
+            if (idx >= totalBeats) {
+              this.setSpeakingUI(false);
+              return;
+            }
+            const now = ctx.currentTime;
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = "sine";
+            const freq = 460 + ((idx * 23) % 75);
+            osc.frequency.setValueAtTime(freq, now);
+            osc.frequency.exponentialRampToValueAtTime(freq * 1.04, now + 0.08);
+            gain.gain.setValueAtTime(0.001, now);
+            gain.gain.linearRampToValueAtTime(0.04, now + 0.018);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.095);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.1);
+            idx++;
+            this.fallbackTimer = setTimeout(step, 130);
+          };
+          this.setSpeakingUI(true);
+          step();
+        } catch (_) {
+          this.setSpeakingUI(false);
+        }
+      }
+
+      setSpeakingUI(active) {
+        this.isSpeaking = active;
+        audio.ducked = active;
+        const btn = document.getElementById("btn-replay-voice");
+        if (btn) {
+          btn.classList.toggle("speaking", active);
+          btn.textContent = active ? "🔊 Konuşuyor..." : "🔊 Dinle";
+        }
+      }
+
+      stop() {
+        this.speakSeq++;
+        this.activeMessageId = null;
+        if (this.fallbackTimer) {
+          clearTimeout(this.fallbackTimer);
+          this.fallbackTimer = null;
+        }
+        try {
+          if ("speechSynthesis" in window) {
+            window.speechSynthesis.cancel();
+          }
+        } catch (_) {}
+        this.currentUtterance = null;
+        this.setSpeakingUI(false);
+      }
+
+      splitIntoNaturalSentences(text) {
+        const smoothed = text.replace(/\s*\(([^)]+)\)/g, ", $1,");
+        const parts = smoothed.match(/[^.!?]+[.!?]*/g) || [smoothed];
+        return parts.map(s => s.trim()).filter(Boolean);
+      }
+
+      speakById(messageId) {
+        const entry = DIALOGUE_REGISTRY[messageId];
+        if (!entry) return;
+        this.speakEntry(entry);
+      }
+
+      speakEntry(entry) {
+        this.stop();
+        if (!entry || !entry.text || audio.muted) return;
+
+        const seq = this.speakSeq;
+        this.activeMessageId = entry.id;
+
+        if (!("speechSynthesis" in window)) {
+          this.playSoftFallback(entry.text, seq);
+          return;
+        }
+
+        try {
+          if (!this.selectedVoice) this.loadVoices();
+          window.speechSynthesis.resume();
+
+          const voiceName = (this.selectedVoice && this.selectedVoice.name || "").toLowerCase();
+          const isMaleVoice = /ahmet|tolga|cem|mehmet/.test(voiceName);
+          const pitchBoost = isMaleVoice ? 0.14 : 0.0;
+
+          const sentences = this.splitIntoNaturalSentences(entry.text);
+          let startedAny = false;
+
+          const speakSentenceAt = (idx) => {
+            if (seq !== this.speakSeq || audio.muted) return;
+            if (idx >= sentences.length) {
+              this.currentUtterance = null;
+              this.setSpeakingUI(false);
+              return;
+            }
+
+            const sentence = sentences[idx];
+            const utter = new SpeechSynthesisUtterance(sentence);
+            utter.lang = "tr-TR";
+            if (this.selectedVoice) utter.voice = this.selectedVoice;
+
+            let basePitch = 1.18 + pitchBoost;
+            let baseRate = 1.03;
+
+            if (entry.mood === "happy") {
+              basePitch = 1.24 + pitchBoost;
+              baseRate = 1.07;
+            } else if (entry.mood === "sad") {
+              basePitch = 1.08 + pitchBoost;
+              baseRate = 0.96;
+            }
+
+            if (sentence.endsWith("!")) {
+              basePitch += 0.04;
+              baseRate += 0.03;
+            } else if (sentence.endsWith("?")) {
+              basePitch += 0.03;
+            }
+
+            utter.pitch = Math.min(1.42, Math.max(0.95, basePitch));
+            utter.rate = Math.min(1.18, Math.max(0.88, baseRate));
+            utter.volume = 0.98;
+
+            utter.onstart = () => {
+              if (seq !== this.speakSeq) return;
+              startedAny = true;
+              this.unlocked = true;
+              this.setSpeakingUI(true);
+            };
+
+            utter.onend = () => {
+              if (seq !== this.speakSeq) return;
+              setTimeout(() => speakSentenceAt(idx + 1), 95);
+            };
+
+            utter.onerror = () => {
+              if (seq !== this.speakSeq) return;
+              this.currentUtterance = null;
+              if (!startedAny && this.unlocked) {
+                this.playSoftFallback(entry.text, seq);
+              } else {
+                this.setSpeakingUI(false);
+              }
+            };
+
+            this.currentUtterance = utter;
+            window.speechSynthesis.speak(utter);
+          };
+
+          speakSentenceAt(0);
+
+          setTimeout(() => {
+            if (seq === this.speakSeq && !startedAny && this.unlocked && !window.speechSynthesis.speaking) {
+              this.playSoftFallback(entry.text, seq);
+            }
+          }, 450);
+        } catch (_) {
+          this.playSoftFallback(entry.text, seq);
+        }
+      }
+    }
+
+    const dialogueVoice = new NaturalChildVoice();
+
+    /*************************************************************************
+     * 4. OYUN DURUMU (STATE) VE DOM REFERANSLARI
+     *************************************************************************/
+    const state = {
+      scene: "intro", // intro | entering | playing | transition | lose | win
+      levelIndex: 0,
+      cellIndex: 0,
+      lives: 5,
+      selectedQuestions: [],
+      currentQuestion: null,
+      timeLeft: 15,
+      maxTime: 15,
+      timerInterval: null,
+      timerPaused: false,
+      gamePaused: false,
+      welcomeIndex: 0,
+      dialogueCallback: null,
+      typewriterTimer: null,
+      fullDialogueText: "",
+      currentDialogueEntry: null,
+      isTyping: false,
+      locked: false,
+
+      // Karakter & Kamera
+      charX: 0.34,
+      charTargetX: 0.34,
+      charMood: "idle",
+      walkFrame: 0,
+      doorOpen: 0,
+      cameraOffset: 0,
+      targetCameraOffset: 0,
+      tickCount: 0,
+
+      // Atmosfer parçacıkları
+      particles: [],
+      rain: [],
+      fireworks: [],
+      confetti: []
+    };
+
+    const wrapper = document.getElementById("game-wrapper");
+    const canvas = document.getElementById("game-canvas");
+    const ctx = canvas.getContext("2d");
+
+    // 16-bit Piksel Sanatı için Offscreen Sanal Canvas
+    const pCanvas = document.createElement("canvas");
+    const pCtx = pCanvas.getContext("2d");
+    let VW = 320, VH = 180;
+
+    const hud = document.getElementById("hud");
+    const introSoundBar = document.getElementById("intro-sound-bar");
+    const btnSoundIntro = document.getElementById("btn-sound-intro");
+    const heartsContainer = document.getElementById("hearts-container");
+    const levelBadge = document.getElementById("level-badge");
+    const timerBox = document.getElementById("timer-box");
+    const timerText = document.getElementById("timer-text");
+    const timerBarFill = document.getElementById("timer-bar-fill");
+    const startBtnContainer = document.getElementById("start-btn-container");
+    const btnStartGame = document.getElementById("btn-start-game");
+    const thoughtBubble = document.getElementById("thought-bubble");
+    const dialogueText = document.getElementById("dialogue-text");
+    const bubbleBtnLabel = document.getElementById("bubble-btn-label");
+    const btnReplayVoice = document.getElementById("btn-replay-voice");
+    const questionPanel = document.getElementById("question-panel");
+    const questionText = document.getElementById("question-text");
+    const optionsGrid = document.getElementById("options-grid");
+    const hintModal = document.getElementById("hint-modal");
+    const hintModalTitle = document.getElementById("hint-modal-title");
+    const hintText = document.getElementById("hint-text");
+    const btnPrev = document.getElementById("btn-prev");
+    const btnPause = document.getElementById("btn-pause");
+    const pauseModal = document.getElementById("pause-modal");
+    const btnResumeGame = document.getElementById("btn-resume-game");
+    const btnRestartPause = document.getElementById("btn-restart-pause");
+    const btnHint = document.getElementById("btn-hint");
+    const btnCloseHint = document.getElementById("btn-close-hint");
+    const btnSound = document.getElementById("btn-sound");
+    const levelBanner = document.getElementById("level-banner");
+    const bannerTitle = document.getElementById("banner-title");
+    const bannerDesc = document.getElementById("banner-desc");
+    const endTitleOverlay = document.getElementById("end-title-overlay");
+    const endTitleText = document.getElementById("end-title-text");
+    const endSubtitle = document.getElementById("end-subtitle");
+    const btnRestartLose = document.getElementById("btn-restart-lose");
+
+    function secureRandom() {
+      try {
+        if (window.crypto && window.crypto.getRandomValues) {
+          const buf = new Uint32Array(1);
+          window.crypto.getRandomValues(buf);
+          return buf[0] / (0xffffffff + 1);
+        }
+      } catch (_) {}
+      return Math.random();
+    }
+
+    function shuffle(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(secureRandom() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function pickRandom(arr) {
+      return arr[Math.floor(secureRandom() * arr.length)];
+    }
+
+    const DECK_STORAGE_KEY = "dkab8_unit5_question_decks_sesli_v1";
+    let memoryQuestionDecks = {};
+
+    function loadQuestionDecks() {
+      try {
+        const raw = localStorage.getItem(DECK_STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === "object") return parsed;
+        }
+      } catch (_) {}
+      return { ...memoryQuestionDecks };
+    }
+
+    function saveQuestionDecks(decks) {
+      memoryQuestionDecks = decks;
+      try {
+        localStorage.setItem(DECK_STORAGE_KEY, JSON.stringify(decks));
+      } catch (_) {}
+    }
+
+    function drawFiveUniqueQuestions(levelId, pool) {
+      const decks = loadQuestionDecks();
+      const total = pool.length;
+      const allIndices = Array.from({ length: total }, (_, i) => i);
+
+      let deck = Array.isArray(decks[levelId])
+        ? decks[levelId].filter(idx => Number.isInteger(idx) && idx >= 0 && idx < total)
+        : [];
+
+      const pickedIndices = [];
+      const need = Math.min(5, total);
+
+      while (pickedIndices.length < need && deck.length > 0) {
+        pickedIndices.push(deck.pop());
+      }
+
+      if (pickedIndices.length < need) {
+        const freshDeck = shuffle(allIndices.filter(idx => !pickedIndices.includes(idx)));
+        while (pickedIndices.length < need && freshDeck.length > 0) {
+          pickedIndices.push(freshDeck.pop());
+        }
+        deck = freshDeck;
+      }
+
+      if (deck.length === 0) {
+        const unseenFirst = shuffle(allIndices.filter(idx => !pickedIndices.includes(idx)));
+        const seenLater = shuffle([...pickedIndices]);
+        deck = [...seenLater, ...unseenFirst];
+      }
+
+      decks[levelId] = deck;
+      saveQuestionDecks(decks);
+
+      return shuffle(pickedIndices).map(idx => pool[idx]);
+    }
+
+    function prepareQuestions() {
+      state.selectedQuestions = LEVELS.map(lvl => {
+        const picked = drawFiveUniqueQuestions(lvl.id, QUESTION_BANK[lvl.id]);
+        const targetAnswerIndices = shuffle([0, 1, 2, 3, Math.floor(secureRandom() * 4)]);
+
+        return picked.map((qObj, idx) => {
+          const correctText = qObj.options[qObj.answer];
+          const wrongOptions = shuffle(qObj.options.filter((_, i) => i !== qObj.answer));
+          const targetIdx = targetAnswerIndices[idx];
+
+          const newOptions = new Array(4);
+          newOptions[targetIdx] = correctText;
+
+          let wIdx = 0;
+          for (let i = 0; i < 4; i++) {
+            if (i !== targetIdx) {
+              newOptions[i] = wrongOptions[wIdx++];
+            }
+          }
+
+          return {
+            ...qObj,
+            options: newOptions,
+            answer: targetIdx
+          };
+        });
+      });
+    }
+
+    function initParticles() {
+      state.particles = Array.from({ length: 40 }, () => ({
+        x: Math.random() * 420,
+        y: Math.random() * 140,
+        vx: (Math.random() - 0.5) * 0.15,
+        vy: -0.06 - Math.random() * 0.14,
+        size: Math.random() > 0.7 ? 2 : 1,
+        phase: Math.random() * Math.PI * 2
+      }));
+      state.rain = Array.from({ length: 65 }, () => ({
+        x: Math.random() * 420,
+        y: Math.random() * 180,
+        vy: 2.2 + Math.random() * 1.4,
+        len: 4 + Math.random() * 5
+      }));
+    }
+    initParticles();
+
+    /*************************************************************************
+     * 5. HUD VE SESLİ DÜŞÜNCE BALONU SİSTEMİ
+     *************************************************************************/
+    function syncSoundButtons() {
+      btnSound.textContent = audio.muted ? "🔇 Sessiz" : "🔊 Ses";
+      btnSoundIntro.textContent = audio.muted ? "🔇 Ses Kapalı" : "🔊 Sesli Sürüm";
+    }
+
+    function renderHearts() {
+      heartsContainer.innerHTML = "";
+      for (let i = 0; i < 5; i++) {
+        const isLost = i >= state.lives;
+        const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        svg.setAttribute("viewBox", "0 0 11 10");
+        svg.setAttribute("class", "pixel-heart" + (isLost ? " lost" : ""));
+        svg.innerHTML = `
+          <path d="M2 0h2v1h1v1h1V1h1V0h2v1h1v1h1v3h-1v1H9v1H8v1H7v1H6v1H5V9H4V8H3V7H2V6H1V5H0V2h1V1h1V0z" fill="#ef4444"/>
+          <rect x="2" y="2" width="2" height="1" fill="#fca5a5"/>
+        `;
+        heartsContainer.appendChild(svg);
+      }
+    }
+
+    function updateHUD() {
+      renderHearts();
+      const lvl = LEVELS[state.levelIndex];
+      levelBadge.textContent = `Seviye ${state.levelIndex + 1} (${lvl.name}) • Oda ${state.cellIndex + 1}/5`;
+      btnPrev.disabled = (state.levelIndex === 0 && state.cellIndex === 0);
+    }
+
+    function updateThoughtBubblePosition() {
+      if (thoughtBubble.style.display === "none") return;
+      const w = canvas.width;
+      const h = canvas.height;
+      const floorRatio = state.scene === "win" ? 0.72 : (state.scene === "intro" || state.scene === "entering" ? 0.74 : 0.56);
+      const scaleY = h / VH;
+      const heroScreenX = w * state.charX;
+      const heroHeadY = h * floorRatio - 34 * scaleY;
+
+      const bw = thoughtBubble.offsetWidth || 280;
+      const bh = thoughtBubble.offsetHeight || 90;
+      const margin = 14;
+      const clampedX = Math.max(bw / 2 + margin, Math.min(w - bw / 2 - margin, heroScreenX));
+      const clampedY = Math.max(bh + 66, heroHeadY - 12);
+
+      thoughtBubble.style.left = `${clampedX}px`;
+      thoughtBubble.style.top = `${clampedY}px`;
+
+      const tailOffsetPx = heroScreenX - (clampedX - bw / 2);
+      const tailPct = Math.max(15, Math.min(85, (tailOffsetPx / bw) * 100));
+      thoughtBubble.style.setProperty("--tail-x", `${tailPct}%`);
+    }
+
+    function showDialogue(entry, onComplete, buttonLabel = "Devam etmek için tıkla") {
+      const dialogueObj = typeof entry === "string"
+        ? (DIALOGUE_REGISTRY[entry] || { id: "custom", mood: "normal", text: entry })
+        : entry;
+
+      thoughtBubble.style.display = "block";
+      bubbleBtnLabel.textContent = buttonLabel;
+      state.currentDialogueEntry = dialogueObj;
+      state.fullDialogueText = dialogueObj.text;
+      state.dialogueCallback = onComplete;
+      state.isTyping = true;
+      dialogueText.textContent = "";
+      updateThoughtBubblePosition();
+
+      // Her mesaj kendi benzersiz kimliğiyle sakin robotik sesle seslendirilir
+      dialogueVoice.speakEntry(dialogueObj);
+
+      if (state.typewriterTimer) clearInterval(state.typewriterTimer);
+      let idx = 0;
+      state.typewriterTimer = setInterval(() => {
+        idx++;
+        dialogueText.textContent = dialogueObj.text.slice(0, idx);
+        updateThoughtBubblePosition();
+        if (idx >= dialogueObj.text.length) {
+          clearInterval(state.typewriterTimer);
+          state.isTyping = false;
+        }
+      }, 22);
+    }
+
+    function advanceDialogue() {
+      if (thoughtBubble.style.display === "none") return;
+      dialogueVoice.unlocked = true;
+      audio.init();
+
+      if (state.isTyping) {
+        clearInterval(state.typewriterTimer);
+        dialogueText.textContent = state.fullDialogueText;
+        state.isTyping = false;
+        updateThoughtBubblePosition();
+        return;
+      }
+
+      dialogueVoice.stop();
+      thoughtBubble.style.display = "none";
+      const cb = state.dialogueCallback;
+      state.dialogueCallback = null;
+      if (cb) cb();
+    }
+
+    // Düşünce balonundaki "🔊 Dinle" butonu mesajı ilerletmeden tekrar seslendirir
+    btnReplayVoice.addEventListener("click", (e) => {
+      e.stopPropagation();
+      dialogueVoice.unlocked = true;
+      audio.init();
+      if (audio.muted) {
+        audio.muted = false;
+        syncSoundButtons();
+      }
+      if (state.currentDialogueEntry) {
+        dialogueVoice.speakEntry(state.currentDialogueEntry);
+      }
+    });
+
+    thoughtBubble.addEventListener("click", advanceDialogue);
+
+    // İlk kullanıcı etkileşiminde tarayıcı ses kilidini aç
+    function unlockAudioOnFirstGesture() {
+      if (!dialogueVoice.unlocked) {
+        dialogueVoice.unlocked = true;
+        audio.init();
+      }
+    }
+    window.addEventListener("pointerdown", unlockAudioOnFirstGesture, { once: true });
+
+    window.addEventListener("keydown", (e) => {
+      unlockAudioOnFirstGesture();
+      if ((e.code === "Space" || e.code === "Enter") && thoughtBubble.style.display === "block") {
+        e.preventDefault();
+        advanceDialogue();
+      } else if (e.code === "Escape" && state.scene === "playing") {
+        if (hintModal.style.display === "flex") {
+          hintModal.style.display = "none";
+          state.timerPaused = false;
+        } else {
+          togglePause();
+        }
+      }
+    });
+
+    /*************************************************************************
+     * 6. OYUN AKIŞI (INTRO -> SEVİYELER -> KAZANMA/KAYBETME)
+     *************************************************************************/
+    function startIntro() {
+      stopTimer();
+      dialogueVoice.stop();
+      state.scene = "intro";
+      state.lives = 5;
+      state.levelIndex = 0;
+      state.cellIndex = 0;
+      state.welcomeIndex = 0;
+      state.gamePaused = false;
+      state.timerPaused = false;
+      state.locked = false;
+      state.charX = 0.34;
+      state.charTargetX = 0.34;
+      state.charMood = "idle";
+      state.doorOpen = 0;
+      state.cameraOffset = 0;
+      state.targetCameraOffset = 0;
+
+      hud.style.display = "none";
+      introSoundBar.style.display = "flex";
+      questionPanel.style.display = "none";
+      startBtnContainer.style.display = "none";
+      endTitleOverlay.style.display = "none";
+      btnRestartLose.style.display = "none";
+      pauseModal.style.display = "none";
+      hintModal.style.display = "none";
+      audio.stopAllBGM();
+
+      showNextWelcome();
+    }
+
+    function showNextWelcome() {
+      if (state.welcomeIndex < DIALOGUES.welcome.length) {
+        const entry = DIALOGUES.welcome[state.welcomeIndex];
+        state.welcomeIndex++;
+        showDialogue(entry, showNextWelcome, "İleri");
+      } else {
+        startBtnContainer.style.display = "block";
+      }
+    }
+
+    btnStartGame.addEventListener("click", () => {
+      dialogueVoice.unlocked = true;
+      dialogueVoice.stop();
+      audio.init();
+      startBtnContainer.style.display = "none";
+      introSoundBar.style.display = "none";
+      prepareQuestions();
+      state.scene = "entering";
+      state.charMood = "walk";
+      state.charTargetX = 0.78;
+      audio.startBGM(LEVELS[0].bpm);
+
+      setTimeout(() => {
+        enterDungeonCell();
+      }, 1450);
+    });
+
+    function enterDungeonCell() {
+      state.scene = "playing";
+      state.locked = false;
+      state.doorOpen = 0;
+      state.charX = 0.22;
+      state.charTargetX = 0.22;
+      state.charMood = "idle";
+      state.targetCameraOffset = state.cellIndex * 28;
+
+      hud.style.display = "flex";
+      introSoundBar.style.display = "none";
+      updateHUD();
+      loadCurrentQuestion();
+    }
+
+    function loadCurrentQuestion() {
+      const lvl = LEVELS[state.levelIndex];
+      const qObj = state.selectedQuestions[state.levelIndex][state.cellIndex];
+      state.currentQuestion = qObj;
+
+      questionPanel.style.display = "block";
+      questionText.textContent = `Oda ${state.cellIndex + 1}/5: ${qObj.q}`;
+      optionsGrid.innerHTML = "";
+
+      const letters = ["A", "B", "C", "D"];
+      qObj.options.forEach((opt, i) => {
+        const btn = document.createElement("button");
+        btn.className = "option-btn";
+        btn.innerHTML = `<span class="option-letter">${letters[i]}</span><span>${opt}</span>`;
+        btn.addEventListener("click", () => handleAnswer(i, btn));
+        optionsGrid.appendChild(btn);
+      });
+
+      startTimer(lvl.time);
+    }
+
+    function startTimer(seconds) {
+      stopTimer();
+      state.maxTime = seconds;
+      state.timeLeft = seconds;
+      state.timerPaused = false;
+      updateTimerUI();
+
+      state.timerInterval = setInterval(() => {
+        if (state.timerPaused || state.scene !== "playing") return;
+        state.timeLeft--;
+        updateTimerUI();
+
+        const ratio = state.timeLeft / state.maxTime;
+        if (state.timeLeft <= 5 && state.timeLeft > 0) {
+          audio.playTick(2);
+        } else if (ratio <= 0.4 && state.timeLeft > 0) {
+          audio.playTick(1);
+        } else if (state.timeLeft > 0) {
+          audio.playTick(0);
+        }
+
+        if (state.timeLeft <= 0) {
+          stopTimer();
+          handleWrongOrTimeout();
+        }
+      }, 1000);
+    }
+
+    function stopTimer() {
+      if (state.timerInterval) {
+        clearInterval(state.timerInterval);
+        state.timerInterval = null;
+      }
+    }
+
+    function updateTimerUI() {
+      const pct = Math.max(0, (state.timeLeft / state.maxTime) * 100);
+      timerText.textContent = `${state.timeLeft} sn`;
+      timerBarFill.style.width = `${pct}%`;
+      if (state.timeLeft <= 5 || pct <= 35) {
+        timerBox.classList.add("timer-urgent");
+      } else {
+        timerBox.classList.remove("timer-urgent");
+      }
+    }
+
+    function handleAnswer(selectedIndex, btnElement) {
+      if (state.locked) return;
+      state.locked = true;
+      stopTimer();
+      dialogueVoice.unlocked = true;
+
+      const buttons = optionsGrid.querySelectorAll(".option-btn");
+      buttons.forEach(b => (b.disabled = true));
+
+      if (selectedIndex === state.currentQuestion.answer) {
+        btnElement.classList.add("correct");
+        audio.playCorrect();
+        state.charMood = "happy";
+        state.doorOpen = 1;
+
+        setTimeout(() => {
+          questionPanel.style.display = "none";
+          showDialogue(pickRandom(DIALOGUES.correct), () => {
+            proceedToNextCell();
+          }, "Sonraki Odaya Geç");
+        }, 550);
+      } else {
+        btnElement.classList.add("wrong");
+        handleWrongOrTimeout();
+      }
+    }
+
+    function handleWrongOrTimeout() {
+      state.locked = true;
+      audio.playWrong();
+      state.lives--;
+      renderHearts();
+      state.charMood = "sad";
+
+      wrapper.classList.remove("shake");
+      void wrapper.offsetWidth;
+      wrapper.classList.add("shake");
+
+      setTimeout(() => {
+        questionPanel.style.display = "none";
+        if (state.lives <= 0) {
+          triggerLose();
+        } else {
+          showDialogue(pickRandom(DIALOGUES.wrong), () => {
+            state.charMood = "idle";
+            state.locked = false;
+            loadCurrentQuestion();
+          }, "Tekrar Dene");
+        }
+      }, 550);
+    }
+
+    function proceedToNextCell() {
+      dialogueVoice.stop();
+      state.charMood = "walk";
+      state.charTargetX = 0.86;
+
+      setTimeout(() => {
+        state.cellIndex++;
+        if (state.cellIndex >= 5) {
+          state.cellIndex = 0;
+          state.levelIndex++;
+          if (state.levelIndex >= LEVELS.length) {
+            triggerWin();
+            return;
+          }
+          showLevelTransition();
+        } else {
+          enterDungeonCell();
+        }
+      }, 900);
+    }
+
+    function showLevelTransition() {
+      state.scene = "transition";
+      state.cameraOffset = 0;
+      state.targetCameraOffset = 0;
+      const lvl = LEVELS[state.levelIndex];
+      audio.playLevelUp();
+      audio.startBGM(lvl.bpm);
+
+      bannerTitle.textContent = `SEVİYE ${state.levelIndex + 1}: ${lvl.name}!`;
+      bannerDesc.textContent = `${lvl.themeName} • Süre: ${lvl.time} saniye`;
+      levelBanner.classList.add("show");
+
+      setTimeout(() => {
+        levelBanner.classList.remove("show");
+        enterDungeonCell();
+      }, 2200);
+    }
+
+    function triggerLose() {
+      stopTimer();
+      audio.stopAllBGM();
+      audio.playLose();
+      state.scene = "lose";
+      state.charX = 0.5;
+      state.charTargetX = 0.5;
+      state.charMood = "sad";
+      hud.style.display = "none";
+      introSoundBar.style.display = "flex";
+      questionPanel.style.display = "none";
+
+      endTitleOverlay.style.display = "block";
+      endTitleText.textContent = "BAŞARAMADIM";
+      endTitleText.className = "title-lose";
+      endSubtitle.textContent = "Tüm can hakların tükendi. Tekrar denemeye ne dersin?";
+      btnRestartLose.style.display = "none";
+
+      showDialogue(pickRandom(DIALOGUES.lose), () => {
+        startIntro();
+      }, "Tekrar Oyna");
+    }
+
+    btnRestartLose.addEventListener("click", () => startIntro());
+
+    function triggerWin() {
+      stopTimer();
+      audio.stopAllBGM();
+      audio.playLevelUp();
+      state.scene = "win";
+      state.charX = 0.5;
+      state.charTargetX = 0.5;
+      state.charMood = "happy";
+      hud.style.display = "none";
+      introSoundBar.style.display = "flex";
+      questionPanel.style.display = "none";
+
+      endTitleOverlay.style.display = "block";
+      btnRestartLose.style.display = "none";
+      endTitleText.textContent = "BAŞARDIM!";
+      endTitleText.className = "title-win";
+      endSubtitle.textContent = "Tüm 4 seviyeyi ve 20 odayı başarıyla tamamladın!";
+
+      state.confetti = Array.from({ length: 55 }, () => ({
+        x: Math.random() * VW,
+        y: Math.random() * -VH,
+        vx: (Math.random() - 0.5) * 0.6,
+        vy: 0.5 + Math.random() * 1.0,
+        color: pickRandom(["#fde047", "#4ade80", "#60a5fa", "#f472b6", "#fb923c", "#a78bfa"])
+      }));
+      state.fireworks = [];
+
+      showDialogue(pickRandom(DIALOGUES.win), () => {
+        startIntro();
+      }, "Yeniden Oyna");
+    }
+
+    btnHint.addEventListener("click", () => {
+      if (!state.currentQuestion || state.scene !== "playing" || state.gamePaused) return;
+      audio.playHint();
+      state.timerPaused = true;
+
+      const type = state.currentQuestion.hintType;
+      if (type === "hadis") {
+        hintModalTitle.textContent = "📜 HADİS-İ ŞERİF İPUCU";
+      } else if (type === "ayet") {
+        hintModalTitle.textContent = "📖 AYET-İ KERİME İPUCU";
+      } else if (type === "telmih") {
+        hintModalTitle.textContent = "💡 DÜŞÜNDÜRÜCÜ İPUCU (TELMİH)";
+      } else {
+        hintModalTitle.textContent = "ℹ️ İPUCU BİLGİSİ";
+      }
+
+      hintText.textContent = state.currentQuestion.hint;
+      hintModal.style.display = "flex";
+    });
+
+    btnCloseHint.addEventListener("click", () => {
+      hintModal.style.display = "none";
+      if (!state.gamePaused) state.timerPaused = false;
+    });
+
+    function goToPreviousQuestion() {
+      if (state.scene !== "playing" || state.gamePaused || state.locked) return;
+      if (state.levelIndex === 0 && state.cellIndex === 0) return;
+
+      stopTimer();
+      dialogueVoice.stop();
+      thoughtBubble.style.display = "none";
+      hintModal.style.display = "none";
+
+      let levelChanged = false;
+      if (state.cellIndex > 0) {
+        state.cellIndex--;
+      } else if (state.levelIndex > 0) {
+        state.levelIndex--;
+        state.cellIndex = 4;
+        levelChanged = true;
+      }
+
+      if (levelChanged) {
+        audio.startBGM(LEVELS[state.levelIndex].bpm);
+      }
+      enterDungeonCell();
+    }
+
+    btnPrev.addEventListener("click", goToPreviousQuestion);
+
+    function togglePause(forceState) {
+      if (state.scene !== "playing") return;
+      const nextPaused = typeof forceState === "boolean" ? forceState : !state.gamePaused;
+      state.gamePaused = nextPaused;
+
+      if (state.gamePaused) {
+        state.timerPaused = true;
+        dialogueVoice.stop();
+        audio.pauseBGM();
+        pauseModal.style.display = "flex";
+        btnPause.textContent = "▶ Devam";
+      } else {
+        pauseModal.style.display = "none";
+        btnPause.textContent = "⏸ Durdur";
+        if (hintModal.style.display !== "flex") {
+          state.timerPaused = false;
+        }
+        audio.resumeBGM();
+      }
+    }
+
+    btnPause.addEventListener("click", () => togglePause());
+    btnResumeGame.addEventListener("click", () => togglePause(false));
+    btnRestartPause.addEventListener("click", () => {
+      pauseModal.style.display = "none";
+      btnPause.textContent = "⏸ Durdur";
+      startIntro();
+    });
+
+    function handleToggleMute() {
+      audio.toggleMute();
+      syncSoundButtons();
+    }
+    btnSound.addEventListener("click", handleToggleMute);
+    btnSoundIntro.addEventListener("click", handleToggleMute);
+
+    /*************************************************************************
+     * 7. 16-BİT PİKSEL SANATI ÇİZİM MOTORU (SANAL 180px PİKSEL ÇÖZÜNÜRLÜĞÜ)
+     *************************************************************************/
+    function resizeCanvas() {
+      const w = window.innerWidth || canvas.clientWidth || 800;
+      const h = window.innerHeight || canvas.clientHeight || 450;
+      canvas.width = Math.max(1, w);
+      canvas.height = Math.max(1, h);
+      ctx.imageSmoothingEnabled = false;
+
+      VH = 180;
+      const aspect = canvas.width / canvas.height;
+      const calcW = Math.round(VH * (Number.isFinite(aspect) && aspect > 0 ? aspect : 16 / 9));
+      VW = Number.isFinite(calcW) ? Math.max(240, calcW) : 320;
+      pCanvas.width = VW;
+      pCanvas.height = VH;
+      pCtx.imageSmoothingEnabled = false;
+      updateThoughtBubblePosition();
+    }
+    window.addEventListener("resize", resizeCanvas);
+    resizeCanvas();
+
+    function px(x, y, w, h, color) {
+      pCtx.fillStyle = color;
+      pCtx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+    }
+
+    function drawGlow(x, y, r, color) {
+      if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(r) || r <= 1) return;
+      const g = pCtx.createRadialGradient(x, y, 1, x, y, r);
+      g.addColorStop(0, color);
+      g.addColorStop(1, "rgba(0,0,0,0)");
+      pCtx.fillStyle = g;
+      pCtx.fillRect(x - r, y - r, r * 2, r * 2);
+    }
+
+    function drawGodRay(topX, topW, botX, botW, topY, botY, color) {
+      pCtx.save();
+      pCtx.fillStyle = color;
+      pCtx.beginPath();
+      pCtx.moveTo(topX, topY);
+      pCtx.lineTo(topX + topW, topY);
+      pCtx.lineTo(botX + botW, botY);
+      pCtx.lineTo(botX, botY);
+      pCtx.closePath();
+      pCtx.fill();
+      pCtx.restore();
+    }
+
+    function drawTexturedWall(floorY, pal, camX) {
+      px(0, 0, VW, floorY, pal.mortar);
+      const bw = 20, bh = 10;
+      const shift = Math.floor(camX * 0.35);
+
+      for (let row = 0; row * bh < floorY; row++) {
+        const y = row * bh;
+        const rowOff = (row % 2) * (bw / 2);
+        for (let col = -2; col * bw < VW + bw * 2; col++) {
+          const x = col * bw + rowOff - (shift % bw);
+          const hash = Math.abs((col * 37 + row * 17) % 11);
+          const baseColor = hash < 3 ? pal.brickDark : (hash > 8 ? pal.brickLight : pal.brickMid);
+
+          px(x + 1, y + 1, bw - 2, bh - 2, baseColor);
+          px(x + 1, y + 1, bw - 3, 1, pal.brickHighlight);
+          px(x + 1, y + bh - 2, bw - 2, 1, pal.brickShadow);
+          if (hash === 2 || hash === 7) {
+            px(x + 5, y + 3, 2, 1, pal.mortar);
+            px(x + 6, y + 4, 1, 2, pal.mortar);
+          }
+        }
+      }
+
+      const topGrad = pCtx.createLinearGradient(0, 0, 0, 26);
+      topGrad.addColorStop(0, "rgba(5, 6, 15, 0.72)");
+      topGrad.addColorStop(1, "rgba(5, 6, 15, 0)");
+      pCtx.fillStyle = topGrad;
+      pCtx.fillRect(0, 0, VW, 26);
+    }
+
+    function drawTexturedFloor(floorY, pal, camX, hasCarpet, carpetColor1, carpetColor2) {
+      px(0, floorY, VW, VH - floorY, pal.floorBase);
+      px(0, floorY, VW, 2, pal.floorTrim);
+      px(0, floorY + 2, VW, 1, pal.brickShadow);
+
+      const tw = 24, th = 12;
+      const shift = Math.floor(camX * 0.7);
+      for (let r = 0; r < 6; r++) {
+        const y = floorY + 3 + r * th;
+        const off = (r % 2) * 12;
+        for (let c = -2; c * tw < VW + tw * 2; c++) {
+          const x = c * tw + off - (shift % tw);
+          px(x, y, tw - 1, th - 1, (c + r) % 2 === 0 ? pal.floorTile1 : pal.floorTile2);
+          px(x, y, tw - 1, 1, pal.floorHighlight);
+        }
+      }
+
+      if (hasCarpet) {
+        const cy = floorY + 5;
+        px(16, cy, VW - 32, 11, carpetColor1);
+        px(18, cy + 1, VW - 36, 9, carpetColor2);
+        for (let hx = 24; hx < VW - 26; hx += 12) {
+          px(hx, cy + 4, 4, 3, "#fde68a");
+          px(hx + 1, cy + 5, 2, 1, carpetColor1);
+        }
+        for (let py = cy + 1; py < cy + 10; py += 2) {
+          px(13, py, 3, 1, "#fef3c7");
+          px(VW - 16, py, 3, 1, "#fef3c7");
+        }
+      }
+    }
+
+    function drawStainedGlassWindow(x, y, w, h, mode = "moon") {
+      px(x - 2, y - 2, w + 4, h + 4, "#1e293b");
+      if (mode === "moon") {
+        px(x, y, w, h, "#0f172a");
+        px(x + 2, y + 2, w - 4, h - 4, "#1e3a8a");
+        px(x + w - 8, y + 5, 4, 4, "#fef08a");
+      } else {
+        px(x, y, w, h, "#1e1b4b");
+        px(x + 2, y + 2, w - 4, h - 4, "#3b0764");
+        px(x + 4, y + 5, 5, 5, "#fde68a");
+      }
+      px(x + Math.floor(w / 2), y, 1, h, "#0f172a");
+      px(x, y + Math.floor(h / 2), w, 1, "#0f172a");
+      px(x, y + Math.floor(h / 4), w, 1, "#0f172a");
+    }
+
+    function drawRoomDoor(x, floorY, isOpen, accent, isPortal = false) {
+      const dw = 28, dh = 46;
+      const dy = floorY - dh;
+      px(x - 4, dy - 4, dw + 8, dh + 4, "#1e293b");
+      px(x - 3, dy - 3, dw + 6, dh + 3, "#334155");
+
+      if (isOpen || isPortal) {
+        px(x, dy, dw, dh, "#05070e");
+        const pulse = 0.28 + Math.sin(state.tickCount * 0.1) * 0.1;
+        drawGlow(x + dw / 2, dy + dh / 2, 32, accent.replace("1)", `${pulse})`));
+        px(x + 3, dy + 3, dw - 6, dh - 3, accent.replace("1)", "0.32)"));
+        px(x + 7, dy + 7, dw - 14, dh - 7, "rgba(255,255,255,0.22)");
+      } else {
+        px(x, dy, dw, dh, "#451a03");
+        px(x + 2, dy + 2, dw - 4, dh - 2, "#5c2708");
+        for (let bx = x + 6; bx < x + dw - 4; bx += 6) {
+          px(bx, dy + 2, 1, dh - 2, "#291002");
+        }
+        px(x + 1, dy + 10, dw - 2, 3, "#334155");
+        px(x + 1, dy + 32, dw - 2, 3, "#334155");
+        px(x + dw - 7, dy + 22, 4, 5, "#facc15");
+      }
+    }
+
+    function drawPixelCloud(x, y, scale = 1, col = "#ffffff") {
+      const s = scale;
+      px(x, y + 3 * s, 22 * s, 6 * s, col);
+      px(x + 4 * s, y, 12 * s, 5 * s, col);
+      px(x + 12 * s, y + 1 * s, 7 * s, 4 * s, col);
+    }
+
+    function drawPixelBird(x, y, phase, col = "#1e293b") {
+      const flap = Math.sin(state.tickCount * 0.22 + phase) > 0;
+      if (flap) {
+        px(x - 3, y - 1, 2, 1, col);
+        px(x - 1, y, 3, 1, col);
+        px(x + 2, y - 1, 2, 1, col);
+      } else {
+        px(x - 3, y + 1, 2, 1, col);
+        px(x - 1, y, 3, 1, col);
+        px(x + 2, y + 1, 2, 1, col);
+      }
+    }
+
+    function drawGrandMosque(cx, baseY, scale = 1) {
+      const s = scale;
+      const w = (v) => Math.round(v * s);
+      const r = (dx, dy, rw, rh, col) => px(cx + w(dx), baseY + w(dy), w(rw), w(rh), col);
+
+      [-48, 42].forEach((mx) => {
+        r(mx, -72, 6, 72, "#e2e8f0");
+        r(mx + 4, -72, 2, 72, "#cbd5e1");
+        r(mx - 2, -52, 10, 3, "#94a3b8");
+        r(mx - 1, -32, 8, 2, "#94a3b8");
+        r(mx + 1, -80, 4, 8, "#334155");
+        r(mx + 2, -85, 2, 5, "#475569");
+        r(mx + 2, -89, 2, 4, "#facc15");
+      });
+
+      r(-40, -34, 80, 34, "#f1f5f9");
+      r(-40, -34, 80, 3, "#cbd5e1");
+      r(-38, -44, 18, 10, "#64748b");
+      r(-35, -48, 12, 4, "#94a3b8");
+      r(20, -44, 18, 10, "#64748b");
+      r(23, -48, 12, 4, "#94a3b8");
+
+      r(-24, -52, 48, 18, "#475569");
+      r(-20, -60, 40, 8, "#64748b");
+      r(-14, -66, 28, 6, "#94a3b8");
+      r(-7, -70, 14, 4, "#cbd5e1");
+      r(-1, -78, 2, 8, "#facc15");
+      r(-2, -76, 4, 2, "#fde047");
+
+      for (let wx = -32; wx <= 26; wx += 11) {
+        if (wx > -10 && wx < 8) continue;
+        r(wx, -24, 6, 10, "#1e3a8a");
+        r(wx + 1, -23, 4, 8, "#38bdf8");
+      }
+
+      r(-9, -24, 18, 24, "#cbd5e1");
+      r(-6, -19, 12, 19, "#1e293b");
+      r(-4, -17, 8, 17, "#78350f");
+      r(-5, -22, 10, 2, "#facc15");
+    }
+
+    function drawLighthouseLevel(floorY, room, camX) {
+      const sky = pCtx.createLinearGradient(0, 0, 0, floorY);
+      sky.addColorStop(0, "#0f172a");
+      sky.addColorStop(0.55, "#1d4ed8");
+      sky.addColorStop(1, "#fb923c");
+      pCtx.fillStyle = sky;
+      pCtx.fillRect(0, 0, VW, floorY);
+
+      const cOff = (state.tickCount * 0.08) % (VW + 60);
+      drawPixelCloud(cOff - 30, 14, 1, "rgba(255,255,255,0.82)");
+      drawPixelCloud((cOff + VW * 0.52) % (VW + 60) - 30, 22, 0.85, "rgba(254,243,199,0.75)");
+      drawPixelBird((state.tickCount * 0.35) % (VW + 20) - 10, 18, 0, "#f8fafc");
+      drawPixelBird((state.tickCount * 0.28 + 90) % (VW + 20) - 10, 28, 2, "#e2e8f0");
+
+      const seaY = floorY - 26;
+      px(0, seaY, VW, 26, "#0369a1");
+      px(0, seaY, VW, 2, "#38bdf8");
+      for (let i = 0; i < 16; i++) {
+        const wx = ((i * 27 - Math.floor(state.tickCount * 0.25)) % (VW + 20) + VW + 20) % (VW + 20) - 10;
+        const wy = seaY + 4 + (i % 4) * 5;
+        px(wx, wy, 10, 1, "#7dd3fc");
+      }
+
+      const lx = 44 - Math.floor(camX * 0.15);
+      px(lx - 14, seaY + 12, 44, 16, "#334155");
+      px(lx - 10, seaY + 8, 36, 8, "#475569");
+      for (let i = 0; i < 6; i++) {
+        const sy = seaY + 8 - (i + 1) * 9;
+        const sw = 18 - i;
+        px(lx + (18 - sw) / 2, sy, sw, 9, i % 2 === 0 ? "#dc2626" : "#f8fafc");
+      }
+      const topY = seaY - 46;
+      px(lx + 1, topY - 2, 16, 3, "#1e293b");
+      px(lx + 4, topY - 10, 10, 8, "#fef08a");
+      px(lx + 2, topY - 13, 14, 3, "#dc2626");
+      px(lx + 6, topY - 16, 6, 3, "#991b1b");
+
+      const beamSweep = Math.sin(state.tickCount * 0.04) * 90;
+      drawGodRay(lx + 14, 6, lx + 120 + beamSweep, 34, topY - 8, floorY - 8, "rgba(254, 240, 138, 0.22)");
+      drawGlow(lx + 9, topY - 6, 26, "rgba(254, 240, 138, 0.45)");
+
+      const tx = Math.round(VW * 0.64) - Math.floor(camX * 0.12);
+      px(tx, floorY - 66, 28, 66, "#475569");
+      px(tx + 2, floorY - 66, 6, 66, "#64748b");
+      px(tx + 22, floorY - 66, 6, 66, "#334155");
+      px(tx - 4, floorY - 70, 36, 5, "#334155");
+      for (let mx = tx - 4; mx < tx + 32; mx += 7) {
+        px(mx, floorY - 75, 4, 5, "#475569");
+      }
+      px(tx + 11, floorY - 52, 6, 10, "#0f172a");
+      px(tx + 12, floorY - 50, 4, 6, "#fbbf24");
+      if (room >= 2) {
+        px(tx + 14, floorY - 90, 2, 16, "#cbd5e1");
+        px(tx + 16, floorY - 90, 12, 7, "#dc2626");
+      }
+
+      px(0, floorY, VW, VH - floorY, "#334155");
+      px(0, floorY, VW, 3, "#92400e");
+      px(0, floorY + 3, VW, 8, "#78350f");
+      for (let pxX = 0; pxX < VW; pxX += 14) {
+        px(pxX, floorY + 3, 1, 8, "#451a03");
+        px(pxX + 4, floorY + 11, 3, VH - floorY, "#451a03");
+      }
+      px(24, floorY - 6, 6, 6, "#1e293b");
+      px(Math.round(VW * 0.45), floorY - 6, 6, 6, "#1e293b");
+
+      drawRoomDoor(VW - 44, floorY, state.doorOpen > 0.5, "rgba(56, 189, 248, 1)", room === 4);
+    }
+
+    function drawTrainStationLevel(floorY, room, camX) {
+      const sky = pCtx.createLinearGradient(0, 0, 0, floorY);
+      sky.addColorStop(0, "#1e293b");
+      sky.addColorStop(0.6, "#334155");
+      sky.addColorStop(1, "#64748b");
+      pCtx.fillStyle = sky;
+      pCtx.fillRect(0, 0, VW, floorY);
+
+      px(0, 0, VW, 16, "#0f172a");
+      px(0, 16, VW, 3, "#b45309");
+      for (let ax = 12; ax < VW; ax += 64) {
+        px(ax, 19, 6, floorY - 19, "#334155");
+        px(ax + 1, 19, 2, floorY - 19, "#475569");
+        px(ax - 8, 19, 22, 4, "#1e293b");
+      }
+
+      const clkX = Math.round(VW * 0.5);
+      px(clkX - 10, 20, 20, 20, "#1e293b");
+      px(clkX - 8, 22, 16, 16, "#fef9c3");
+      px(clkX - 1, 25, 2, 6, "#0f172a");
+      px(clkX, 29, 5, 2, "#0f172a");
+      px(clkX - 30, 44, 60, 11, "#1e3a8a");
+      px(clkX - 28, 45, 56, 9, "#1d4ed8");
+      px(clkX - 20, 48, 40, 3, "#f8fafc");
+
+      const railY = floorY - 10;
+      px(0, railY - 2, VW, 12, "#1c1917");
+      px(0, railY + 2, VW, 2, "#94a3b8");
+      px(0, railY + 7, VW, 2, "#64748b");
+      for (let rx = 0; rx < VW; rx += 10) {
+        px(rx, railY + 1, 3, 9, "#44403c");
+      }
+
+      const trainCycle = (state.tickCount * 1.45) % (VW + 340);
+      const trainX = VW + 60 - trainCycle;
+      if (trainX > -280 && trainX < VW + 40) {
+        px(trainX, railY - 26, 46, 26, "#991b1b");
+        px(trainX + 4, railY - 22, 38, 18, "#b91c1c");
+        px(trainX + 28, railY - 34, 18, 12, "#7f1d1d");
+        px(trainX + 31, railY - 31, 10, 6, "#fde047");
+        px(trainX + 6, railY - 36, 6, 10, "#1e293b");
+        drawGlow(trainX - 6, railY - 12, 22, "rgba(254, 240, 138, 0.45)");
+        px(trainX - 2, railY - 14, 3, 4, "#fef08a");
+
+        for (let d = 0; d < 4; d++) {
+          const dx = trainX + 10 + d * 10 + Math.sin(state.tickCount * 0.2 + d) * 2;
+          const dy = railY - 40 - d * 4;
+          px(dx, dy, 6 + d, 4, "rgba(226, 232, 240, 0.65)");
+        }
+
+        for (let v = 0; v < 3; v++) {
+          const vx = trainX + 52 + v * 64;
+          px(vx - 6, railY - 8, 6, 3, "#1e293b");
+          px(vx, railY - 26, 58, 26, "#1e3a8a");
+          px(vx, railY - 28, 58, 3, "#cbd5e1");
+          px(vx, railY - 11, 58, 3, "#facc15");
+          for (let win = 0; win < 4; win++) {
+            px(vx + 6 + win * 13, railY - 21, 9, 8, "#fef08a");
+          }
+          px(vx + 8, railY - 3, 6, 5, "#0f172a");
+          px(vx + 44, railY - 3, 6, 5, "#0f172a");
+        }
+        px(trainX + 8, railY - 3, 7, 5, "#0f172a");
+        px(trainX + 26, railY - 3, 7, 5, "#0f172a");
+      }
+
+      px(0, floorY, VW, VH - floorY, "#334155");
+      px(0, floorY, VW, 3, "#facc15");
+      px(0, floorY + 3, VW, 2, "#1e293b");
+      for (let c = 0; c < VW; c += 20) {
+        px(c, floorY + 6, 18, 12, (c / 20) % 2 === 0 ? "#475569" : "#3b495e");
+      }
+
+      px(36, floorY - 10, 26, 4, "#78350f");
+      px(38, floorY - 6, 2, 6, "#1e293b");
+      px(58, floorY - 6, 2, 6, "#1e293b");
+      px(78, floorY - 46, 2, 46, "#1e293b");
+      px(74, floorY - 48, 10, 5, "#fef08a");
+      drawGlow(79, floorY - 46, 24, "rgba(254, 240, 138, 0.3)");
+
+      drawRoomDoor(VW - 44, floorY, state.doorOpen > 0.5, "rgba(250, 204, 21, 1)", room === 4);
+    }
+
+    function drawFountainSquareLevel(floorY, room, camX) {
+      const sky = pCtx.createLinearGradient(0, 0, 0, floorY);
+      sky.addColorStop(0, "#1e1b4b");
+      sky.addColorStop(0.55, "#7c2d12");
+      sky.addColorStop(1, "#f59e0b");
+      pCtx.fillStyle = sky;
+      pCtx.fillRect(0, 0, VW, floorY);
+
+      for (let hx = -10; hx < VW + 20; hx += 48) {
+        px(hx, floorY - 44, 44, 44, "#292524");
+        px(hx + 2, floorY - 46, 40, 4, "#44403c");
+        px(hx + 8, floorY - 32, 10, 14, "#1c1917");
+        px(hx + 26, floorY - 32, 10, 14, "#1c1917");
+        px(hx + 10, floorY - 30, 6, 8, "#fbbf24");
+      }
+
+      const fx = Math.round(VW * 0.28);
+      px(fx - 8, floorY - 54, 52, 5, "#334155");
+      px(fx - 2, floorY - 62, 40, 8, "#475569");
+      px(fx + 6, floorY - 67, 24, 5, "#64748b");
+      px(fx + 17, floorY - 73, 2, 6, "#facc15");
+      px(fx, floorY - 49, 36, 49, "#e7e5e4");
+      px(fx + 2, floorY - 47, 32, 47, "#d6d3d1");
+      px(fx + 6, floorY - 43, 24, 7, "#1e3a8a");
+      px(fx + 8, floorY - 41, 20, 3, "#facc15");
+      px(fx + 10, floorY - 32, 16, 20, "#a8a29e");
+      px(fx + 16, floorY - 22, 4, 3, "#b45309");
+      const flowShift = state.tickCount % 4;
+      px(fx + 17, floorY - 19, 2, 13, "#38bdf8");
+      px(fx + 17, floorY - 19 + flowShift, 2, 3, "#bae6fd");
+      px(fx + 6, floorY - 8, 24, 8, "#78716c");
+      px(fx + 8, floorY - 7, 20, 3, "#0ea5e9");
+
+      const mx = Math.round(VW * 0.63);
+      px(mx - 12, floorY - 6, 36, 6, "#57534e");
+      px(mx - 8, floorY - 14, 28, 8, "#78716c");
+      px(mx - 4, floorY - 19, 20, 5, "#a8a29e");
+      px(mx, floorY - 66, 12, 47, "#d6d3d1");
+      px(mx + 2, floorY - 66, 4, 47, "#f5f5f4");
+      px(mx + 9, floorY - 66, 3, 47, "#a8a29e");
+      px(mx + 2, floorY - 71, 8, 5, "#e7e5e4");
+      px(mx + 4, floorY - 75, 4, 4, "#facc15");
+      px(mx + 4, floorY - 46, 4, 12, "#ca8a04");
+
+      px(42, floorY - 44, 2, 44, "#1c1917");
+      px(39, floorY - 49, 8, 6, "#fef08a");
+      drawGlow(43, floorY - 46, 26, "rgba(251, 191, 36, 0.35)");
+
+      px(0, floorY, VW, VH - floorY, "#44403c");
+      px(0, floorY, VW, 2, "#a8a29e");
+      for (let r = 0; r < 5; r++) {
+        for (let c = 0; c < VW; c += 12) {
+          px(c + (r % 2) * 6, floorY + 3 + r * 9, 10, 7, (c + r) % 2 === 0 ? "#57534e" : "#4b4642");
+        }
+      }
+
+      drawPixelBird((state.tickCount * 0.3) % (VW + 20) - 10, 24, 1, "#e2e8f0");
+      drawPixelBird((state.tickCount * 0.25 + 120) % (VW + 20) - 10, 34, 3, "#cbd5e1");
+
+      drawRoomDoor(VW - 44, floorY, state.doorOpen > 0.5, "rgba(251, 191, 36, 1)", room === 4);
+    }
+
+    function drawRooftopRopeLevel(floorY, room, camX) {
+      const sky = pCtx.createLinearGradient(0, 0, 0, floorY);
+      sky.addColorStop(0, "#0284c7");
+      sky.addColorStop(0.6, "#38bdf8");
+      sky.addColorStop(1, "#fde68a");
+      pCtx.fillStyle = sky;
+      pCtx.fillRect(0, 0, VW, floorY);
+
+      const cOff = (state.tickCount * 0.12) % (VW + 70);
+      drawPixelCloud(cOff - 35, 16, 1.1, "#ffffff");
+      drawPixelCloud((cOff + VW * 0.55) % (VW + 70) - 35, 28, 0.9, "#f8fafc");
+      drawPixelBird((state.tickCount * 0.4) % (VW + 20) - 10, 20, 0, "#0f172a");
+      drawPixelBird((state.tickCount * 0.34 + 70) % (VW + 20) - 10, 32, 2, "#334155");
+
+      for (let bx = 0; bx < VW; bx += 38) {
+        const bh = 22 + ((bx * 7) % 18);
+        px(bx, floorY - bh, 34, bh, "#475569");
+        px(bx - 2, floorY - bh - 4, 38, 4, "#9a3412");
+        px(bx + 4, floorY - bh - 8, 26, 4, "#c2410c");
+      }
+
+      px(0, floorY, VW, VH - floorY, "#7c2d12");
+      px(0, floorY, VW, 3, "#ea580c");
+      for (let r = 0; r < 5; r++) {
+        for (let c = 0; c < VW; c += 14) {
+          px(c + (r % 2) * 7, floorY + 4 + r * 9, 12, 7, (c + r) % 2 === 0 ? "#9a3412" : "#b45309");
+        }
+      }
+
+      px(30, floorY - 30, 18, 30, "#7f1d1d");
+      px(28, floorY - 33, 22, 4, "#450a0a");
+      px(Math.round(VW * 0.44), floorY - 24, 24, 24, "#451a03");
+      px(Math.round(VW * 0.44) + 4, floorY - 19, 16, 14, "#fef08a");
+      px(Math.round(VW * 0.44) + 11, floorY - 19, 2, 14, "#451a03");
+
+      const ropeX = VW - 32;
+      const sway = Math.sin(state.tickCount * 0.08) * 1.8;
+
+      px(ropeX - 10, 0, 20, 8, "#78350f");
+      px(ropeX - 4, 6, 8, 8, "#b45309");
+      px(ropeX - 2, 8, 4, 4, "#facc15");
+
+      for (let ry = 12; ry < floorY - 2; ry += 4) {
+        const rx = ropeX + (sway * (ry / floorY));
+        px(rx - 1, ry, 3, 4, "#d97706");
+        px(rx, ry + 1, 2, 2, "#fde68a");
+        if (ry % 16 === 0) {
+          px(rx - 2, ry, 5, 3, "#92400e");
+        }
+      }
+
+      if (state.doorOpen > 0.5 || room === 4) {
+        drawGlow(ropeX, floorY - 22, 28, "rgba(254, 240, 138, 0.45)");
+        drawGodRay(ropeX - 10, 20, ropeX - 26, 52, 0, floorY, "rgba(254, 249, 195, 0.2)");
+      }
+    }
+
+    function drawDungeonScene() {
+      const floorY = Math.round(VH * 0.56);
+      const t = state.levelIndex;
+      const room = state.cellIndex;
+      const camX = state.cameraOffset;
+
+      if (t === 0) {
+        drawLighthouseLevel(floorY, room, camX);
+      } else if (t === 1) {
+        drawTrainStationLevel(floorY, room, camX);
+      } else if (t === 2) {
+        drawFountainSquareLevel(floorY, room, camX);
+      } else {
+        drawRooftopRopeLevel(floorY, room, camX);
+      }
+    }
+
+    function drawIntroScene() {
+      const floorY = Math.round(VH * 0.74);
+      const sky = pCtx.createLinearGradient(0, 0, 0, floorY);
+      sky.addColorStop(0, "#0284c7");
+      sky.addColorStop(0.6, "#38bdf8");
+      sky.addColorStop(1, "#fef08a");
+      pCtx.fillStyle = sky;
+      pCtx.fillRect(0, 0, VW, floorY);
+
+      const cOff = (state.tickCount * 0.1) % (VW + 70);
+      drawPixelCloud(cOff - 30, 14, 1, "#ffffff");
+      drawPixelCloud((cOff + VW * 0.55) % (VW + 70) - 30, 24, 0.85, "#f8fafc");
+      drawPixelBird((state.tickCount * 0.35) % (VW + 20) - 10, 20, 0, "#1e293b");
+      drawPixelBird((state.tickCount * 0.28 + 80) % (VW + 20) - 10, 30, 2, "#334155");
+
+      [22, 34, VW - 36, VW - 22].forEach((tx) => {
+        px(tx, floorY - 34, 6, 34, "#14532d");
+        px(tx + 1, floorY - 42, 4, 8, "#15803d");
+      });
+
+      drawGrandMosque(Math.round(VW * 0.44), floorY, 1.12);
+
+      px(0, floorY, VW, VH - floorY, "#cbd5e1");
+      px(0, floorY, VW, 2, "#94a3b8");
+      for (let r = 0; r < 4; r++) {
+        for (let c = 0; c < VW; c += 22) {
+          px(c + (r % 2) * 11, floorY + 3 + r * 11, 20, 9, (c + r) % 2 === 0 ? "#e2e8f0" : "#cbd5e1");
+        }
+      }
+
+      const gx = Math.round(VW * 0.80);
+      drawRoomDoor(gx, floorY, state.scene === "entering", "rgba(251, 191, 36, 1)", false);
+    }
+
+    function drawLoseScene() {
+      const floorY = Math.round(VH * 0.56);
+      const pal = {
+        mortar: "#090d16", brickDark: "#111827", brickMid: "#1e293b", brickLight: "#283548",
+        brickHighlight: "#334155", brickShadow: "#0b1120",
+        floorBase: "#0f172a", floorTrim: "#475569", floorTile1: "#1e293b", floorTile2: "#172033", floorHighlight: "#334155"
+      };
+      drawTexturedWall(floorY, pal, 0);
+      drawTexturedFloor(floorY, pal, 0, false, "", "");
+      drawStainedGlassWindow(Math.round(VW * 0.5 - 14), 22, 28, 40, "moon");
+      drawGodRay(Math.round(VW * 0.5 - 14), 28, Math.round(VW * 0.5 - 30), 60, 62, floorY, "rgba(148, 163, 184, 0.1)");
+
+      pCtx.fillStyle = "rgba(148, 163, 184, 0.45)";
+      state.rain.forEach(r => {
+        r.y += r.vy;
+        r.x -= 0.4;
+        if (r.y > VH) { r.y = -6; r.x = Math.random() * (VW + 40); }
+        pCtx.fillRect(Math.round(r.x), Math.round(r.y), 1, r.len);
+      });
+    }
+
+    function drawWinParkScene() {
+      const floorY = Math.round(VH * 0.72);
+      const sky = pCtx.createLinearGradient(0, 0, 0, floorY);
+      sky.addColorStop(0, "#0284c7");
+      sky.addColorStop(0.65, "#38bdf8");
+      sky.addColorStop(1, "#e0f2fe");
+      pCtx.fillStyle = sky;
+      pCtx.fillRect(0, 0, VW, floorY);
+
+      drawGlow(VW - 36, 24, 34, "rgba(253, 224, 71, 0.45)");
+      px(VW - 44, 16, 16, 16, "#fde047");
+      px(VW - 42, 18, 12, 12, "#fef9c3");
+
+      const cs = (state.tickCount * 0.14) % (VW + 90);
+      drawPixelCloud(cs - 45, 16, 1.15, "#ffffff");
+      drawPixelCloud((cs + VW * 0.38) % (VW + 90) - 45, 28, 0.95, "#f8fafc");
+      drawPixelCloud((cs + VW * 0.72) % (VW + 90) - 45, 12, 0.85, "#ffffff");
+
+      drawPixelBird((state.tickCount * 0.42) % (VW + 20) - 10, 22, 0, "#0f172a");
+      drawPixelBird((state.tickCount * 0.36 + 55) % (VW + 20) - 10, 32, 1.5, "#1e293b");
+      drawPixelBird((state.tickCount * 0.48 + 130) % (VW + 20) - 10, 18, 3, "#334155");
+      drawPixelBird((state.tickCount * 0.32 + 200) % (VW + 20) - 10, 38, 4.2, "#0f172a");
+
+      px(0, floorY - 12, VW, 12, "#15803d");
+      px(16, floorY - 18, 96, 8, "#16a34a");
+      px(VW - 124, floorY - 17, 114, 8, "#16a34a");
+
+      drawGrandMosque(Math.round(VW * 0.5), floorY - 4, 0.95);
+
+      px(0, floorY, VW, VH - floorY, "#22c55e");
+      px(0, floorY, VW, 3, "#16a34a");
+      px(Math.round(VW * 0.36), floorY + 2, Math.round(VW * 0.28), VH - floorY, "#d6d3d1");
+      for (let py = floorY + 5; py < VH; py += 9) {
+        px(Math.round(VW * 0.38), py, Math.round(VW * 0.24), 6, "#e7e5e4");
+      }
+
+      const drawParkTree = (tx) => {
+        px(tx + 8, floorY - 28, 8, 28, "#78350f");
+        px(tx + 10, floorY - 28, 3, 28, "#92400e");
+        px(tx - 4, floorY - 48, 32, 24, "#14532d");
+        px(tx - 1, floorY - 54, 26, 22, "#15803d");
+        px(tx + 3, floorY - 58, 18, 14, "#22c55e");
+        px(tx + 6, floorY - 56, 8, 6, "#4ade80");
+      };
+      drawParkTree(16);
+      drawParkTree(VW - 44);
+
+      const fCols = ["#f43f5e", "#facc15", "#a855f7", "#fb923c", "#ffffff"];
+      for (let i = 0; i < 22; i++) {
+        const cx = (i * 37 + 12) % VW;
+        const cy = floorY + 5 + ((i * 19) % 30);
+        if (cx > VW * 0.35 && cx < VW * 0.65) continue;
+        px(cx, cy, 3, 3, fCols[i % fCols.length]);
+      }
+
+      if (state.tickCount % 34 === 0) {
+        audio.playFirework();
+        const hfx = VW * (0.15 + Math.random() * 0.7);
+        const hfy = VH * (0.14 + Math.random() * 0.28);
+        const col = pickRandom(["#fde047", "#f43f5e", "#38bdf8", "#a855f7", "#fb923c", "#4ade80"]);
+        for (let p = 0; p < 18; p++) {
+          const ang = (Math.PI * 2 * p) / 18;
+          const spd = 0.6 + Math.random() * 1.1;
+          state.fireworks.push({
+            x: hfx, y: hfy,
+            vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd,
+            life: 40, color: col
+          });
+        }
+      }
+
+      state.fireworks = state.fireworks.filter(f => f.life > 0);
+      state.fireworks.forEach(f => {
+        f.x += f.vx; f.y += f.vy; f.vy += 0.015; f.life--;
+        pCtx.globalAlpha = f.life / 40;
+        px(f.x, f.y, 2, 2, f.color);
+        pCtx.globalAlpha = 1;
+      });
+
+      state.confetti.forEach(c => {
+        c.y += c.vy; c.x += c.vx;
+        if (c.y > VH) c.y = -4;
+        px(c.x, c.y, 2, 2, c.color);
+      });
+    }
+
+    function drawPixelHero(cx, cy, mood, frame) {
+      let bobY = 0;
+      if (mood === "happy") bobY = -Math.abs(Math.sin(state.tickCount * 0.18)) * 6;
+      else if (mood === "idle") bobY = Math.sin(state.tickCount * 0.08) * 0.6;
+      else if (mood === "walk") bobY = -Math.abs(Math.sin(frame * Math.PI / 2)) * 1.6;
+
+      const ox = Math.round(cx - 8);
+      const oy = Math.round(cy - 21 + bobY);
+
+      pCtx.fillStyle = "rgba(0,0,0,0.42)";
+      pCtx.fillRect(ox + 2, Math.round(cy - 1), 12, 2);
+
+      const walkCycle = [0, 1, 2, 1, 0, -1];
+      const step = mood === "walk" ? walkCycle[Math.floor(frame) % walkCycle.length] : 0;
+      const r = (x, y, w, h, c) => px(ox + x, oy + y, w, h, c);
+
+      r(3, 0, 10, 1, "#111");
+      r(2, 1, 12, 10, "#111");
+
+      r(4, 1, 8, 3, "#f8fafc");
+      r(3, 2, 10, 2, "#f1f5f9");
+      for (let tx = 4; tx <= 11; tx += 2) {
+        r(tx, 2, 1, 1, "#cbd5e1");
+        r(tx - 1, 3, 1, 1, "#cbd5e1");
+      }
+
+      r(3, 4, 10, 2, "#9a3412");
+      r(3, 5, 3, 4, "#9a3412");
+      r(4, 4, 2, 1, "#c2410c");
+      r(11, 4, 2, 2, "#7c2d12");
+
+      r(6, 5, 7, 5, "#f3b68c");
+      r(5, 6, 8, 4, "#f3b68c");
+      r(6, 9, 6, 1, "#e09c72");
+
+      if (mood === "happy") {
+        r(7, 6, 2, 1, "#111");
+        r(10, 6, 2, 1, "#111");
+        r(8, 8, 3, 1, "#7c2d12");
+        r(7, 7, 1, 1, "#fb7185");
+        r(11, 7, 1, 1, "#fb7185");
+      } else if (mood === "sad") {
+        r(7, 7, 1, 2, "#111");
+        r(10, 7, 1, 2, "#111");
+        r(8, 9, 2, 1, "#7c2d12");
+        const tearY = 8 + (Math.floor(state.tickCount / 10) % 2);
+        r(6, tearY, 1, 1, "#38bdf8");
+      } else {
+        r(7, 6, 1, 2, "#111");
+        r(10, 6, 1, 2, "#111");
+      }
+
+      r(3, 10, 10, 6, "#111");
+      r(4, 11, 8, 4, "#2563eb");
+      r(5, 11, 6, 2, "#3b82f6");
+
+      if (mood === "happy") {
+        r(1, 8, 3, 4, "#111"); r(2, 9, 2, 2, "#2563eb"); r(2, 8, 2, 1, "#f3b68c");
+        r(12, 8, 3, 4, "#111"); r(12, 9, 2, 2, "#2563eb"); r(12, 8, 2, 1, "#f3b68c");
+      } else {
+        const armShift = mood === "walk" ? step : 0;
+        const drop = mood === "sad" ? 1 : 0;
+        r(2, 11 + drop - Math.max(0, armShift), 2, 4, "#111");
+        r(2, 12 + drop - Math.max(0, armShift), 2, 2, "#1d4ed8");
+        r(2, 14 + drop - Math.max(0, armShift), 2, 1, "#f3b68c");
+
+        r(12, 11 + drop + Math.max(0, armShift), 2, 4, "#111");
+        r(12, 12 + drop + Math.max(0, armShift), 2, 2, "#1d4ed8");
+        r(12, 14 + drop + Math.max(0, armShift), 2, 1, "#f3b68c");
+      }
+
+      const lX = 4 - step;
+      const rX = 9 + step;
+      r(lX, 15, 3, 5, "#111"); r(lX + 1, 15, 2, 3, "#78350f"); r(lX, 18, 3, 1, "#451a03");
+      r(rX, 15, 3, 5, "#111"); r(rX, 15, 2, 3, "#92400e"); r(rX, 18, 3, 1, "#451a03");
+    }
+
+    function gameLoop() {
+      if (!state.gamePaused) {
+        state.tickCount++;
+      }
+      pCtx.clearRect(0, 0, VW, VH);
+
+      state.cameraOffset += (state.targetCameraOffset - state.cameraOffset) * 0.08;
+
+      if (state.scene === "intro" || state.scene === "entering") {
+        drawIntroScene();
+      } else if (state.scene === "win") {
+        drawWinParkScene();
+      } else if (state.scene === "lose") {
+        drawLoseScene();
+      } else {
+        drawDungeonScene();
+      }
+
+      const dx = state.charTargetX - state.charX;
+      if (Math.abs(dx) > 0.004) {
+        state.charX += dx * 0.06;
+        state.walkFrame += 0.22;
+      }
+
+      const floorRatio = state.scene === "win" ? 0.72 : (state.scene === "intro" || state.scene === "entering" ? 0.74 : 0.56);
+      drawPixelHero(VW * state.charX, VH * floorRatio, state.charMood, state.walkFrame);
+
+      ctx.imageSmoothingEnabled = false;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(pCanvas, 0, 0, canvas.width, canvas.height);
+
+      updateThoughtBubblePosition();
+      requestAnimationFrame(gameLoop);
+    }
+
+    window.onload = function () {
+      resizeCanvas();
+      startIntro();
+      gameLoop();
+    };
+  </script>
+</body>
+</html>
